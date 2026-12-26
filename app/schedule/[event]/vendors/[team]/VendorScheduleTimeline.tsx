@@ -55,7 +55,8 @@ export function VendorScheduleTimeline(props: VendorScheduleTimelineProps) {
     };
 
     const dayOptions = days.map(day => ({
-        label: day.isToday ? `${day.shortLabel} · Today` : day.shortLabel,
+        label: day.isToday ? `${day.dayLabel} · Today` : day.dayLabel,
+        shortLabel: day.isToday ? `${day.shortLabel} · Today` : day.shortLabel,
         value: day.id,
     }));
 

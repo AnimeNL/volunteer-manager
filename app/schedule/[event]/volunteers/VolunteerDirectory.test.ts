@@ -481,8 +481,8 @@ describe('volunteerData', () => {
             expect(ready.data.requiresOfferApproval).toBe(true);
             expect(ready.data.omittedTeammatesCount).toBe(2);
             expect(ready.data.days).toEqual([
-                { dateKey: '2026-06-06', label: 'Sat' },
-                { dateKey: '2026-06-07', label: 'Sun' },
+                { dateKey: '2026-06-06', label: 'Saturday', shortLabel: 'Sat' },
+                { dateKey: '2026-06-07', label: 'Sunday', shortLabel: 'Sun' },
             ]);
             expect(ready.data.teammates.map(t => ({
                 name: t.name,

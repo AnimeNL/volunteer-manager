@@ -133,7 +133,11 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
 
     const dayOptions = [
         { label: 'All', value: 'all' },
-        ...data.days.map(day => ({ label: day.label, value: day.dateKey })),
+        ...data.days.map(day => ({
+            label: day.label,
+            shortLabel: day.shortLabel,
+            value: day.dateKey,
+        })),
     ];
 
     return (

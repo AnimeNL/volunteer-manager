@@ -13,6 +13,7 @@ import { Badge } from '../components/Badge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { MapLinkButton } from '../components/MapLinkButton';
 import { OverviewCardFooterContent, OverviewHeroRow } from './OverviewCardFooterContent';
+import { ResponsiveLabel } from '../components/ResponsiveLabel';
 import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
@@ -102,7 +103,11 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
                     { !!active &&
                         <OverviewCardFooterContent
                             chevron
-                            timing={upcoming.startLabel}
+                            timing={
+                                <ResponsiveLabel
+                                    full={upcoming.startLabel}
+                                    short={upcoming.shortStartLabel} />
+                            }
                             title={upcoming.title}
                             titleVariant="subtitle2"
                             trailingSpacer={upcoming.mapLocationId !== undefined} /> }

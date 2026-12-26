@@ -26,6 +26,7 @@ import { ExpandableDetailCard } from '../components/ExpandableDetailCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../components/ExpandableScheduleRow';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
+import { ResponsiveLabel } from '../components/ResponsiveLabel';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamChip } from '../components/ScheduleChips';
@@ -264,7 +265,10 @@ export function HelpRequestsFeed(props: HelpRequestsFeedProps) {
                             <ExpandableScheduleRow key={request.id} highlightOnExpand={false}
                                 leading={ <TargetPill target={request.target} /> }
                                 queryValue={`${request.id}`} title={request.display}
-                                trailing={request.displayTime}
+                                trailing={!!request.displayTime &&
+                                    <ResponsiveLabel
+                                        full={request.displayTime}
+                                        short={request.displayTimeShort} />}
                                 trailingAdornment={
                                     <StatusIcon icon={ <TaskAltIcon fontSize="inherit" /> }
                                         title={`${request.closedBy} dealt with the request`}

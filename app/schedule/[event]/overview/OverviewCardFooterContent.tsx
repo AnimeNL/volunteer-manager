@@ -57,7 +57,7 @@ export function OverviewHeroRow(props: OverviewHeroRowProps) {
 interface OverviewCardFooterContentProps {
     chevron?: boolean;
     imminent?: boolean;
-    timing: string;
+    timing: React.ReactNode;
     title: string;
     titleVariant?: 'body2' | 'subtitle2';
     trailingSpacer?: boolean;

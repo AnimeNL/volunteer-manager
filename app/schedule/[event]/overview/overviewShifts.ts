@@ -21,6 +21,7 @@ interface OverviewUpcomingShift {
     id: number;
     location?: string;
     mapLocationId?: number;
+    shortStartLabel?: string;
     startLabel: string;
     title: string;
 }
@@ -88,9 +89,12 @@ export function getOverviewShifts(context: OverviewShiftsContext): OverviewShift
             id: nextAssignment.id,
             location: formatShiftLocationLabel(eventState, nextShift),
             mapLocationId: mapLocation(nextShift.locationId),
+            shortStartLabel: sameLogicalDay
+                ? undefined
+                : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`,
             startLabel: sameLogicalDay
                 ? `at ${formatDate(start, 'HH:mm')}`
-                : `${formatDate(start, 'ddd')} at ${formatDate(start, 'HH:mm')}`,
+                : `${formatDate(start, 'dddd')} at ${formatDate(start, 'HH:mm')}`,
             title: nextShift.name,
         };
     }

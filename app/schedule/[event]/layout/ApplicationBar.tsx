@@ -15,6 +15,7 @@ import TuneOutlinedIcon from '@mui/icons-material/TuneOutlined';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import { ResponsiveLabel } from '../components/ResponsiveLabel';
 import { ScheduleSearchBar } from '../search/ScheduleSearchBar';
 import { mixColor, omitProps } from '../lib/scheduleStyles';
 
@@ -23,6 +24,7 @@ import { kHeaderBarHeightPx, kPillBorderRadius } from '../Constants';
 interface SimulatedTimeIndicator {
     href?: string;
     label: string;
+    shortLabel?: string;
     source: 'dry-run' | 'user';
 }
 
@@ -108,7 +110,9 @@ export function ApplicationBar(props: ApplicationBarProps) {
                     <Box component="span" sx={{ display: { xs: 'none', sm: 'inline' } }}>
                         {sourceLabel} ·{' '}
                     </Box>
-                    {simulatedTime.label}
+                    <ResponsiveLabel
+                        full={simulatedTime.label}
+                        short={simulatedTime.shortLabel} />
                 </Typography>
                 { !!simulatedTime.href &&
                     <TuneOutlinedIcon sx={{

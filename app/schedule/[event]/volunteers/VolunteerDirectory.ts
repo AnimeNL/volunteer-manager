@@ -260,6 +260,7 @@ interface VolunteerTeamDetail extends Omit<VolunteerTeamSummary, 'activeFirstNam
 interface ShiftOfferDay {
     dateKey: string;
     label: string;
+    shortLabel: string;
 }
 
 interface VolunteerViewerContext {
@@ -585,7 +586,7 @@ export class VolunteerDirectory {
         teammates: ShiftOfferTeammate[];
     } {
         const viewerId = this.#context.user.id;
-        const dayMap = new Map<string, string>();
+        const dayMap = new Map<string, { label: string; shortLabel: string }>();
         const teammates: ShiftOfferTeammate[] = [];
         let totalOtherTeammates = 0;
 
@@ -630,7 +631,12 @@ export class VolunteerDirectory {
                 const start = toEventTime(assignment.startMs, eventState.timeZone);
                 const logicalDate = getLogicalDate(start);
                 const dayKey = logicalDate.toString();
-                dayMap.set(dayKey, formatDate(logicalDate, 'ddd'));
+                if (!dayMap.has(dayKey)) {
+                    dayMap.set(dayKey, {
+                        label: formatDate(logicalDate, 'dddd'),
+                        shortLabel: formatDate(logicalDate, 'ddd'),
+                    });
+                }
 
                 availableShifts.push({
                     assignmentId: assignment.id,
@@ -664,7 +670,7 @@ export class VolunteerDirectory {
         teammates.sort((lhs, rhs) => kNameCollator.compare(lhs.name, rhs.name));
         const days = [ ...dayMap.entries() ]
             .sort(([ lhs ], [ rhs ]) => lhs.localeCompare(rhs))
-            .map(([ dateKey, label ]) => ({ dateKey, label }));
+            .map(([ dateKey, labels ]) => ({ dateKey, ...labels }));
 
         return {
             days,

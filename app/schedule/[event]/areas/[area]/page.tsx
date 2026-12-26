@@ -11,6 +11,7 @@ import { Header } from '../../components/Header';
 import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
 import { ProgramActivityRow } from '../../events/ProgramActivityRow';
+import { ResponsiveLabel } from '../../components/ResponsiveLabel';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
@@ -132,8 +133,13 @@ export default async function ScheduleAreaPage(
 
                                 const trailing = timing.isActive
                                     ? `until ${formatDate(end, 'HH:mm')}`
-                                    : formatTimeRange(
-                                        start, end, { includeDay: !sameLogicalDay, shortDay: true });
+                                    : (sameLogicalDay
+                                        ? formatTimeRange(start, end)
+                                        : <ResponsiveLabel
+                                            full={formatTimeRange(
+                                                start, end, { includeDay: true })}
+                                            short={formatTimeRange(
+                                                start, end, { includeDay: true, shortDay: true })} />);
 
                                 return (
                                     <ProgramActivityRow

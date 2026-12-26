@@ -22,6 +22,7 @@ import { EventVolunteersSection } from './EventVolunteersSection';
 import { Header } from '../../components/Header';
 import { MapLinkButton } from '../../components/MapLinkButton';
 import { Page } from '../../components/Page';
+import { ResponsiveLabel } from '../../components/ResponsiveLabel';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { compareTimeslots, formatProgramLocationLabel, formatTimeRange, getTimeslotTiming,
@@ -67,12 +68,13 @@ function resolveEventVolunteerShifts(
             isOwnTeam: volunteerAccess.isMemberTeam(assignment.teamId),
             name: volunteer.name,
             progress,
+            shortTime: formatTimeRange(start, end, { includeDay: true, shortDay: true }),
             startMs: assignment.startMs,
             state,
             teamColour: team?.colourLight,
             teamColourDark: team?.colourDark,
             teamName: team?.name,
-            time: formatTimeRange(start, end, { includeDay: true, shortDay: true }),
+            time: formatTimeRange(start, end, { includeDay: true }),
         });
     }
 
@@ -175,6 +177,8 @@ export default async function ScheduleEventPage(
             if (locationRecord?.polygon)
                 mappedLocationIds.add(slot.locationId);
 
+            const start = toEventTime(slot.startMs, event.timeZone);
+            const end = toEventTime(slot.endMs, event.timeZone);
             const { isPast, progress, state } = getTimeslotTiming(slot.startMs, slot.endMs, nowMs);
             return {
                 endMs: slot.endMs,
@@ -184,12 +188,10 @@ export default async function ScheduleEventPage(
                 locationId: slot.locationId,
                 locationName: locationRecord?.name ?? '',
                 progress,
+                shortTime: formatTimeRange(start, end, { includeDay: true, shortDay: true }),
                 startMs: slot.startMs,
                 state,
-                time: formatTimeRange(
-                    toEventTime(slot.startMs, event.timeZone),
-                    toEventTime(slot.endMs, event.timeZone),
-                    { includeDay: true, shortDay: true }),
+                time: formatTimeRange(start, end, { includeDay: true }),
                 timeslotId: slot.id,
             };
         })
@@ -265,7 +267,9 @@ export default async function ScheduleEventPage(
                             progress={slot.progress}
                             state={slot.state}
                             title={slot.locationName}
-                            trailing={slot.time} />
+                            trailing={
+                                <ResponsiveLabel full={slot.time} short={slot.shortTime} />
+                            } />
                     )) }
                 </ScheduleSection>
                 <EventTicketSalesSection

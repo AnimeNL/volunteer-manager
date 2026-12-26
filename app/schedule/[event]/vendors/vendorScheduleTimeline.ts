@@ -54,6 +54,7 @@ export interface VendorTimelineRow {
 export interface VendorScheduleTimelineDay {
     activeCount: number;
     coverageLabel?: string;
+    dayLabel: string;
     fullLabel: string;
     id: string;
     isToday: boolean;
@@ -213,6 +214,7 @@ function buildTimelineDay(
     }
 
     const baseDay = {
+        dayLabel: formatDate(date, 'dddd'),
         fullLabel: formatDate(date, 'dddd, MMMM D'),
         id: date.toString(),
         isToday,

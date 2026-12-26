@@ -19,7 +19,7 @@ interface ProgramActivityRowProps {
     state: ScheduleListRowState;
     subtitle?: string;
     ticketed: boolean;
-    time: string;
+    time: React.ReactNode;
     title: string;
 }
 

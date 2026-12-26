@@ -6,6 +6,7 @@
 import ButtonBase from '@mui/material/ButtonBase';
 import { styled } from '@mui/material/styles';
 
+import { ResponsiveLabel } from './ResponsiveLabel';
 import { kReducedMotionNone, omitProps } from '../lib/scheduleStyles';
 
 import { kPillBorderRadius } from '../Constants';
@@ -13,6 +14,7 @@ import { kPillBorderRadius } from '../Constants';
 interface SegmentedControlOption<T extends string> {
     icon?: React.ReactNode;
     label: string;
+    shortLabel?: string;
     value: T;
 }
 
@@ -51,7 +53,8 @@ export function SegmentedControl<T extends string>(props: SegmentedControlProps<
                         role="radio"
                         selected={selected}
                         title={option.icon ? option.label : undefined}>
-                        {option.icon ?? option.label}
+                        {option.icon ??
+                            <ResponsiveLabel full={option.label} short={option.shortLabel} />}
                     </SegmentButton>
                 );
             }) }

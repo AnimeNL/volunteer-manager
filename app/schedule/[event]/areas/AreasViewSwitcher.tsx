@@ -29,6 +29,7 @@ import { Badge } from '../components/Badge';
 import { ChronologicalProgramRow } from './ChronologicalProgramRow';
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ProgrammeFilterSheet } from './ProgrammeFilterSheet';
+import { ResponsiveLabel } from '../components/ResponsiveLabel';
 import { ScheduleList } from '../components/ScheduleList';
 import { SegmentedControl } from '../components/SegmentedControl';
 import { compareSessions } from './programmeData';
@@ -50,6 +51,7 @@ interface AreasViewSwitcherProps {
 interface BlockSequenceEntry {
     blockId: ProgrammeTimeBlockId;
     blockLabel: string;
+    dayFullLabel: string;
     dayKey: string;
     dayLabel: string;
 }
@@ -95,8 +97,8 @@ function resolveProgrammeSelection(
     const sequence: BlockSequenceEntry[] = [];
     for (const day of days) {
         for (const block of day.blocks)
-            sequence.push({ blockId: block.id, blockLabel: block.label, dayKey: day.dateKey,
-                dayLabel: day.label });
+            sequence.push({ blockId: block.id, blockLabel: block.label, dayFullLabel: day.fullLabel,
+                dayKey: day.dateKey, dayLabel: day.label });
     }
 
     const activeBlockId = isNowSelected ? activeDay?.now?.blockId : activeBlock?.id;
@@ -165,10 +167,13 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
         nextEntry, prevEntry, sequence, visibleCount } = resolveProgrammeSelection(
         programmeData, dayParam, blockParam, allDay);
 
-    const formatNavLabel = (entry: BlockSequenceEntry) =>
+    const formatNavLabel = (entry: BlockSequenceEntry): { full: string; short?: string } =>
         entry.dayKey === activeDay?.dateKey
-            ? entry.blockLabel
-            : `${entry.dayLabel} · ${entry.blockLabel}`;
+            ? { full: entry.blockLabel }
+            : {
+                full: `${entry.dayFullLabel} · ${entry.blockLabel}`,
+                short: `${entry.dayLabel} · ${entry.blockLabel}`,
+            };
     const selectDayBlock = (dateKey: string, nextBlockId: ProgrammeTimeBlockId | 'now') => {
         void setDayParam(dateKey);
         void setBlockParam(nextBlockId);
@@ -230,13 +235,13 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
             align: 'left' as const,
             entry: prevEntry,
             heading: 'Previous',
-            label: prevEntry ? formatNavLabel(prevEntry) : 'Start of programme',
+            ...(prevEntry ? formatNavLabel(prevEntry) : { full: 'Start of programme' }),
         },
         {
             align: 'right' as const,
             entry: nextEntry,
             heading: 'Next',
-            label: nextEntry ? formatNavLabel(nextEntry) : 'End of programme',
+            ...(nextEntry ? formatNavLabel(nextEntry) : { full: 'End of programme' }),
         },
     ];
 
@@ -514,7 +519,7 @@ export function AreasViewSwitcher(props: AreasViewSwitcherProps) {
                                             noWrap
                                             sx={{ display: 'block', fontWeight: 600 }}
                                             variant="caption">
-                                            {side.label}
+                                            <ResponsiveLabel full={side.full} short={side.short} />
                                         </Typography>
                                     </Box>
                                     { side.align === 'right' &&

@@ -37,6 +37,7 @@ export interface HelpRequestEntry {
     directClose?: boolean;
     display: string;
     displayTime?: string;
+    displayTimeShort?: string;
     id: number;
     receivedFull?: string;
     receivedTime?: string;
@@ -180,7 +181,8 @@ export class HelpRequests {
                 closedTone: toneFor(row.closedDate),
                 directClose,
                 display: row.display,
-                displayTime: status === 'closed' ? fmt(closedZdt, kShortTimeFormat) : undefined,
+                displayTime: status === 'closed' ? fmt(closedZdt) : undefined,
+                displayTimeShort: status === 'closed' ? fmt(closedZdt, kShortTimeFormat) : undefined,
                 id: row.id,
                 receivedFull: status !== 'acknowledged'
                     ? fmt(receivedZdt, kFullTimeFormat)

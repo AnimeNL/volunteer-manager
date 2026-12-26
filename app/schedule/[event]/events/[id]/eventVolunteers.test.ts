@@ -18,7 +18,7 @@ function makeShift(
         name: `Volunteer ${String(id).padStart(2, '0')}`,
         startMs,
         state,
-        time: 'Sun, 10:00–11:00',
+        time: 'Sunday, 10:00–11:00',
     };
 }
 

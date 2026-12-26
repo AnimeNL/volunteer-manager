@@ -47,7 +47,8 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
             href: hasDevelopment
                 ? getSchedulePath(scheduleContext.event.slug, '/settings')
                 : undefined,
-            label: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),
+            label: formatDate(scheduleContext.currentTime, 'dddd HH:mm'),
+            shortLabel: formatDate(scheduleContext.currentTime, 'ddd HH:mm'),
             source: scheduleContext.timeOffsetSource,
         }
         : undefined;

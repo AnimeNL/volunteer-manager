@@ -24,7 +24,7 @@ Gives you one quick glance at what matters right now without having to hunt thro
   brings the tiles back).
 
 ### Your Personal Schedule & Who You’re Working With
-Shows every shift you’re scheduled for alongside the festival events you’ve starred, plus who is
+Shows every shift you’re scheduled for alongside the festival events you’ve favourited, plus who is
 working with you and taking over afterwards.
 * Open **Schedule** to see your shifts grouped by day, with meals, briefings, and social events
   highlighted in their own colours and icons.
@@ -58,7 +58,7 @@ Lets you trade one of your future shifts directly for a teammate’s shift when 
 without needing lead approval.
 * Expand one of your future shifts on **Schedule** and tap **Offer** to see teammates on your
   team who have non-clashing future shifts available to trade, sorted alphabetically. Use the
-  search box or day chips (**All**, **Fri**, **Sat**, **Sun**) to narrow the list, then tap a
+  search box or day chips (**All**, **Friday**, **Saturday**, **Sunday**) to narrow the list, then tap a
   teammate to expand their available shifts (when four or fewer teammates match, shifts expand
   automatically).
 * Tap **Swap** on the shift you want to take, review the **You give up** / **You take** summary,
@@ -89,9 +89,9 @@ calendar.
 * On your **Schedule** page, tap the **alarm clock icon** at the top to pick **E-mail**, **SMS**,
   or **WhatsApp** reminders (or turn them **Off**). If a phone option is greyed out, add a phone
   number to your volunteer account first. When enabled for the festival, reminders also cover your
-  starred events.
+  favourited events.
 * Tap the **calendar icon** next to the alarm clock to add your schedule to your calendar app (you
-  can choose whether to include your starred events).
+  can choose whether to include your favourited events).
 * Note: Google Calendar checks for updates automatically, though it can take up to 24 hours to show
   brand-new changes. Always trust the portal itself for last-minute shift swaps. If you reset your
   password, remember to re-add the calendar link.
@@ -108,9 +108,10 @@ shift.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
-  **Schedule** page (complete with its room name). When you have both shifts and starred events,
-  use **All**, **Shifts**, or **Starred** at the top of **Schedule** to filter your view; any
-  starred event overlapping a shift is dimmed with a clash warning because shifts take priority.
+  **Schedule** page (complete with its room name). When you have both shifts and favourited
+  events, use **All**, **Shifts**, or **Favourites** at the top of **Schedule** to filter your
+  view; any favourited event overlapping a shift is dimmed with a clash warning because shifts
+  take priority.
 
 ### Venue Map
 Helps you find rooms and guide visitors around the convention quickly.
@@ -160,7 +161,7 @@ organisers.
 ### Using the Portal Offline & Adding It to Your Home Screen
 Keeps your schedule readable even when convention hall signal drops out.
 * Open the portal once while online so your phone saves an offline copy of your shifts (times,
-  locations, and colleagues), starred event titles and times, and the emergency phone number (if
+  locations, and colleagues), favourited event titles and times, and the emergency phone number (if
   configured). It refreshes periodically while online and updates automatically when you reconnect.
 * On Android and desktop Chrome/Edge, open your profile picture menu and tap **Install app…** to
   add the portal to your home screen. On iPhone or iPad, use your browser’s **Share** button and

@@ -9,6 +9,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
+import { ResponsiveLabel } from '../../components/ResponsiveLabel';
 import { ScheduleListRow, type ScheduleListRowState } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
@@ -22,6 +23,7 @@ export interface EventVolunteerRow {
     id: number;
     name: string;
     progress?: number;
+    shortTime?: string;
     state: ScheduleListRowState;
     teamColour?: string;
     teamColourDark?: string;
@@ -79,7 +81,7 @@ export function EventVolunteersSection(props: EventVolunteersSectionProps) {
                     progress={shift.progress}
                     state={shift.state}
                     title={shift.name}
-                    trailing={shift.time} />
+                    trailing={ <ResponsiveLabel full={shift.time} short={shift.shortTime} /> } />
             )) }
         </ScheduleSection>
     );
