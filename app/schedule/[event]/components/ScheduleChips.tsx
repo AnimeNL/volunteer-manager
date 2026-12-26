@@ -39,6 +39,11 @@ interface FilterChipProps {
     disabled?: boolean;
 
     /**
+     * Optional leading icon displayed while inactive when `colour` is omitted.
+     */
+    icon?: React.ReactNode;
+
+    /**
      * Concise filter label displayed inside the chip.
      */
     label: string;
@@ -55,7 +60,7 @@ interface FilterChipProps {
  * leading icon slot and reserving bold label width so chip widths never shift on toggle.
  */
 export function FilterChip(props: FilterChipProps) {
-    const { active, colour, colourDark, disabled = false, label, onClick } = props;
+    const { active, colour, colourDark, disabled = false, icon, label, onClick } = props;
 
     return (
         <StyledFilterChip
@@ -69,7 +74,7 @@ export function FilterChip(props: FilterChipProps) {
                     { active && <CheckIcon fontSize="inherit" /> }
                     { !active && !!colour &&
                         <TeamDot color={colour} colorDark={colourDark} size={8} /> }
-                    { !active && !colour && <GridViewOutlinedIcon fontSize="inherit" /> }
+                    { !active && !colour && (icon ?? <GridViewOutlinedIcon fontSize="inherit" />) }
                 </FilterChipIconSlot>
             }
             label={

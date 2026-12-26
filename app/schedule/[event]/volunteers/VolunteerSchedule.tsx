@@ -28,6 +28,7 @@ import type { ShiftOfferStatus, VolunteerScheduleData, VolunteerScheduleEntry }
 import { EmptyStateCard } from '../components/EmptyStateCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow } from '../components/ExpandableScheduleRow';
 import { ScheduleListRow } from '../components/ScheduleList';
+import { ScheduleFilterList } from './ScheduleFilterList';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { type ScheduleRowAccent, StatusIcon } from '../components/ScheduleRowPrimitives';
 import { VolunteerNotesCard } from './VolunteerNotesCard';
@@ -260,6 +261,75 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
         );
     }
 
+    const openShiftsButton = showOpenShiftsButton
+        ? renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly })
+        : undefined;
+
+    const renderEntryNode = (entry: VolunteerScheduleEntry) => {
+        const tone = entry.type === 'shift' && entry.categoryTone
+            ? kShiftTonePresentation[entry.categoryTone]
+            : undefined;
+        const leading = hasMixedEntries || entry.type === 'favourite' || !!tone
+            ? renderEntryIcon(entry)
+            : undefined;
+
+        if (entry.type === 'shift') {
+            return (
+                <ExpandableScheduleRow
+                    key={`s/${entry.assignmentId}`}
+                    accent={tone?.accent}
+                    leading={leading}
+                    progress={entry.progress}
+                    queryValue={String(entry.assignmentId)}
+                    state={entry.state}
+                    title={entry.title}
+                    trailing={entry.time}
+                    trailingAdornment={
+                        renderOfferStatusAdornment(entry.offerStatus, !!entry.pendingSwap)
+                    }>
+                    <VolunteerShiftDetails
+                        activityId={entry.activityId}
+                        assignmentId={entry.assignmentId}
+                        backupCancelState={entry.backupCancelState}
+                        details={entry.shiftDetails}
+                        eventSlug={eventSlug}
+                        fullTime={entry.fullTime}
+                        isSelf={isSelf}
+                        isSoleBackupCover={entry.isSoleBackupCover}
+                        offerAction={entry.offerAction}
+                        offerStatus={entry.offerStatus}
+                        pendingSwap={entry.pendingSwap}
+                        requiresOfferApproval={entry.requiresOfferApproval}
+                        teamName={entry.teamName}
+                        title={entry.title} />
+                </ExpandableScheduleRow>
+            );
+        }
+
+        const hasClash = !!entry.clash;
+        const clashAdornment = hasClash ? (
+            <StatusIcon
+                icon={ <EventBusyOutlinedIcon sx={{ fontSize: 16 }} /> }
+                title={`Clashes with ${entry.clash!.title} (${entry.clash!.time})`}
+                tone="warning" />
+        ) : undefined;
+
+        return (
+            <ScheduleListRow
+                key={`f/${entry.timeslotId}`}
+                chevron
+                href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
+                leading={leading}
+                progress={entry.progress}
+                state={hasClash && !entry.isPast ? 'muted' : entry.state}
+                subtitle={formatFavouriteSubtitle(entry)}
+                title={renderEntryTitle(entry)}
+                trailing={entry.time}
+                trailingAdornment={clashAdornment} />
+        );
+    };
+
+    const showFilterChips = isSelf && hasMixedEntries;
     const firstPastIndex = days.findIndex(day => day.isPast);
     const openShiftsInsertIndex = firstPastIndex === -1 ? days.length : firstPastIndex;
 
@@ -270,68 +340,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
             showPastDivider={day.showPastDivider}
             title={day.label}
             variant="segmented">
-            { day.entries.map(entry => {
-                const tone = entry.type === 'shift' && entry.categoryTone
-                    ? kShiftTonePresentation[entry.categoryTone]
-                    : undefined;
-                const leading = hasMixedEntries || entry.type === 'favourite' || !!tone
-                    ? renderEntryIcon(entry)
-                    : undefined;
-                if (entry.type === 'shift') {
-                    return (
-                        <ExpandableScheduleRow
-                            key={`s/${entry.assignmentId}`}
-                            accent={tone?.accent}
-                            leading={leading}
-                            progress={entry.progress}
-                            queryValue={String(entry.assignmentId)}
-                            state={entry.state}
-                            title={entry.title}
-                            trailing={entry.time}
-                            trailingAdornment={
-                                renderOfferStatusAdornment(entry.offerStatus, !!entry.pendingSwap)
-                            }>
-                            <VolunteerShiftDetails
-                                activityId={entry.activityId}
-                                assignmentId={entry.assignmentId}
-                                backupCancelState={entry.backupCancelState}
-                                details={entry.shiftDetails}
-                                eventSlug={eventSlug}
-                                fullTime={entry.fullTime}
-                                isSelf={isSelf}
-                                isSoleBackupCover={entry.isSoleBackupCover}
-                                offerAction={entry.offerAction}
-                                offerStatus={entry.offerStatus}
-                                pendingSwap={entry.pendingSwap}
-                                requiresOfferApproval={entry.requiresOfferApproval}
-                                teamName={entry.teamName}
-                                title={entry.title} />
-                        </ExpandableScheduleRow>
-                    );
-                }
-
-                const hasClash = !!entry.clash;
-                const clashAdornment = hasClash ? (
-                    <StatusIcon
-                        icon={ <EventBusyOutlinedIcon sx={{ fontSize: 16 }} /> }
-                        title={`Clashes with ${entry.clash!.title} (${entry.clash!.time})`}
-                        tone="warning" />
-                ) : undefined;
-
-                return (
-                    <ScheduleListRow
-                        key={`f/${entry.timeslotId}`}
-                        chevron
-                        href={getSchedulePath(eventSlug, `/events/${entry.activityId}`)}
-                        leading={leading}
-                        progress={entry.progress}
-                        state={hasClash && !entry.isPast ? 'muted' : entry.state}
-                        subtitle={formatFavouriteSubtitle(entry)}
-                        title={renderEntryTitle(entry)}
-                        trailing={entry.time}
-                        trailingAdornment={clashAdornment} />
-                );
-            }) }
+            { day.entries.map(renderEntryNode) }
         </ScheduleSection>
     );
 
@@ -347,12 +356,27 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     <AlertTitle>Shared shift view</AlertTitle>
                     Only shifts you share or hand off with {name} are shown here.
                 </Alert> }
-            <ExpandableScheduleGroup queryParam="shift">
-                { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
-                { showOpenShiftsButton &&
-                    renderOpenShiftsButton({ count: openShiftCount, eventSlug, isBackupOnly }) }
-                { days.slice(openShiftsInsertIndex).map(renderDaySection) }
-            </ExpandableScheduleGroup>
+            { showFilterChips &&
+                <ScheduleFilterList
+                    days={days.map(day => ({
+                        dateKey: day.dateKey,
+                        isPast: day.isPast,
+                        label: day.label,
+                        rows: day.entries.map(entry => ({
+                            key: entry.type === 'shift'
+                                ? `s/${entry.assignmentId}`
+                                : `f/${entry.timeslotId}`,
+                            node: renderEntryNode(entry),
+                            type: entry.type,
+                        })),
+                    }))}
+                    openShiftsButton={openShiftsButton} /> }
+            { !showFilterChips &&
+                <ExpandableScheduleGroup queryParam="shift">
+                    { days.slice(0, openShiftsInsertIndex).map(renderDaySection) }
+                    { openShiftsButton }
+                    { days.slice(openShiftsInsertIndex).map(renderDaySection) }
+                </ExpandableScheduleGroup> }
         </Stack>
     );
 }

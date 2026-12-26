@@ -106,7 +106,9 @@ shift.
 * Tap an area to see active and upcoming items in each room, or tap a room’s **Full schedule** link
   for the whole festival.
 * Tap any event to read its details and tap the **star icon** to save it to your personal
-  **Schedule** page.
+  **Schedule** page (complete with its room name). When you have both shifts and starred events,
+  use **All**, **Shifts**, or **Starred** at the top of **Schedule** to filter your view; any
+  starred event overlapping a shift is dimmed with a clash warning because shifts take priority.
 
 ### Venue Map
 Helps you find rooms and guide visitors around the convention quickly.
