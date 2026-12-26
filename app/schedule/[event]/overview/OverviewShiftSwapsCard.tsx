@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import Box from '@mui/material/Box';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 
 import type { IncomingShiftSwap } from '../volunteers/ShiftSwapStore';
@@ -53,7 +54,16 @@ export function OverviewShiftSwapsCard(props: OverviewShiftSwapsCardProps) {
                     href={getSchedulePath(eventSlug, `/swap/${swap.swapToken}`)}
                     name={swap.requesterName}
                     showTeam={isMultiTeam}
-                    subtitle={`${swap.targetShiftName} ↔ ${swap.requesterShiftName}`}
+                    subtitle={
+                        <Box component="span" sx={{ display: 'block', whiteSpace: 'normal' }}>
+                            <Box component="span" sx={{ display: 'block' }}>
+                                Give: {swap.targetShiftName} ({swap.targetShiftTime})
+                            </Box>
+                            <Box component="span" sx={{ display: 'block' }}>
+                                Take: {swap.requesterShiftName} ({swap.requesterShiftTime})
+                            </Box>
+                        </Box>
+                    }
                     teamColourDark={swap.teamColourDark}
                     teamColourLight={swap.teamColourLight}
                     teamName={swap.teamName}

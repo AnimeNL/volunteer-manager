@@ -23,7 +23,7 @@ interface OverviewVolunteerRowProps {
     href: string;
     name: string;
     showTeam: boolean;
-    subtitle: string;
+    subtitle: React.ReactNode;
     teamColourDark: string;
     teamColourLight: string;
     teamName: string;
@@ -48,20 +48,28 @@ export function OverviewVolunteerRow(props: OverviewVolunteerRowProps) {
         trailing,
     } = props;
 
+    const isStringSubtitle = typeof subtitle === 'string';
     const resolvedSubtitle = showTeam
         ? (
-            <Stack
-                component="span"
-                direction="row"
-                spacing={0.75}
-                sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
-                <TeamDot color={teamColourLight} colorDark={teamColourDark} size={6} />
-                <Box
+            <Box component="span" sx={{ display: 'block', whiteSpace: 'normal' }}>
+                <Stack
                     component="span"
-                    sx={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {teamName} · {subtitle}
-                </Box>
-            </Stack>
+                    direction="row"
+                    spacing={0.75}
+                    sx={{ alignItems: 'center', display: 'inline-flex', maxWidth: '100%' }}>
+                    <TeamDot color={teamColourLight} colorDark={teamColourDark} size={6} />
+                    <Box
+                        component="span"
+                        sx={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                        }}>
+                        { isStringSubtitle ? `${teamName} · ${subtitle}` : teamName }
+                    </Box>
+                </Stack>
+                { !isStringSubtitle && subtitle }
+            </Box>
         )
         : subtitle;
 
