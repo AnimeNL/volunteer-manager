@@ -3,21 +3,18 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useState, useTransition } from 'react';
+import { useState } from 'react';
 
 import IconButton from '@mui/material/IconButton';
 import StarBorderIcon from '@mui/icons-material/StarBorder';
 import StarIcon from '@mui/icons-material/Star';
 import Tooltip from '@mui/material/Tooltip';
 
-import { useScheduleToast } from '../../components/ScheduleToastProvider';
+import { useScheduleAction } from '../../lib/useScheduleAction';
 
 import { updateEventFavourite } from './EventActions';
 
-/**
- * Props accepted by the <EventFavouriteButton> component.
- */
+/** Props accepted by the `<EventFavouriteButton>` component. */
 interface EventFavouriteButtonProps {
     activityId: number;
     eventSlug: string;
@@ -29,56 +26,25 @@ interface EventFavouriteButtonProps {
  * feedback and a brief confirmation snackbar.
  */
 export function EventFavouriteButton(props: EventFavouriteButtonProps) {
-    const router = useRouter();
-    const { showToast } = useScheduleToast();
-
+    const { activityId, eventSlug, initialFavourited } = props;
     const [ optimistic, setOptimistic ] =
         useState<{ forProp: boolean; value: boolean } | undefined>();
-    const [ isPending, startTransition ] = useTransition();
+    const { pending: isPending, run } = useScheduleAction();
 
-    const favourited = optimistic?.forProp === props.initialFavourited
+    const favourited = optimistic?.forProp === initialFavourited
         ? optimistic.value
-        : props.initialFavourited;
+        : initialFavourited;
 
     function handleToggle() {
-        if (isPending)
-            return;
-
         const nextFavourited = !favourited;
-        setOptimistic({ forProp: props.initialFavourited, value: nextFavourited });
-
-        startTransition(async () => {
-            try {
-                const response = await updateEventFavourite(
-                    props.eventSlug, props.activityId, nextFavourited);
-                if (response.success) {
-                    showToast({
-                        durationMs: 2500,
-                        key: `event-favourite-${props.activityId}`,
-                        message: nextFavourited
-                            ? 'Added to favourites'
-                            : 'Removed from favourites',
-                        tone: 'success',
-                    });
-                    router.refresh();
-                } else {
-                    setOptimistic(undefined);
-                    showToast({
-                        durationMs: 2500,
-                        key: `event-favourite-${props.activityId}`,
-                        message: response.error ?? 'Unable to update favourite status.',
-                        tone: 'error',
-                    });
-                }
-            } catch {
-                setOptimistic(undefined);
-                showToast({
-                    durationMs: 2500,
-                    key: `event-favourite-${props.activityId}`,
-                    message: 'Unable to update favourite status.',
-                    tone: 'error',
-                });
-            }
+        run(() => updateEventFavourite(eventSlug, activityId, nextFavourited), {
+            errorMessage: 'Unable to update favourite status.',
+            guardPending: true,
+            onError: () => setOptimistic(undefined),
+            onStart: () => setOptimistic({ forProp: initialFavourited, value: nextFavourited }),
+            refresh: true,
+            successMessage: nextFavourited ? 'Added to favourites' : 'Removed from favourites',
+            toastKey: `event-favourite-${activityId}`,
         });
     }
 

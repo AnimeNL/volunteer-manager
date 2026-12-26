@@ -46,20 +46,16 @@ export function TicketHoldersList(props: TicketHoldersListProps) {
 
     const normalizedHolders = holders.map(holder => ({
         holder,
-        normalizedName: normalizeString(holder.name),
-        normalizedOrderNumber: normalizeString(holder.orderNumber),
+        searchable: `${normalizeString(holder.name)} ${normalizeString(holder.orderNumber)}`,
     }));
 
     const trimmedQuery = deferredQuery.trim();
     const tokens = trimmedQuery
         ? normalizeString(trimmedQuery).split(/\s+/).filter(Boolean)
         : [];
-
     const filteredHolders = tokens.length > 0
         ? normalizedHolders
-            .filter(({ normalizedName, normalizedOrderNumber }) =>
-                tokens.every(token =>
-                    normalizedName.includes(token) || normalizedOrderNumber.includes(token)))
+            .filter(({ searchable }) => tokens.every(token => searchable.includes(token)))
             .map(({ holder }) => holder)
         : holders;
 

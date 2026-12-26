@@ -5,18 +5,14 @@
 
 import { useEffect, useRef, useState } from 'react';
 
-import type { Theme } from '@mui/material/styles';
 import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import SubjectOutlinedIcon from '@mui/icons-material/SubjectOutlined';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import { ExpandChevron } from '../../components/ScheduleRowPrimitives';
 
-/**
- * Tappable description row clamping long descriptions to 3 lines with a subtle expand chevron.
- */
+/** Tappable description row clamping long descriptions to 3 lines with a subtle expand chevron. */
 export function EventDescriptionRow(props: { description: string }) {
     const { description } = props;
 
@@ -46,71 +42,56 @@ export function EventDescriptionRow(props: { description: string }) {
     }, [ description, expanded ]);
 
     const isExpandable = canExpand || expanded;
-
+    const baseSx = {
+        alignItems: 'flex-start',
+        display: 'flex',
+        gap: 1.5,
+        px: 1.5,
+        py: 1.125,
+        width: '100%',
+    } as const;
     const content = (
         <>
             <SubjectOutlinedIcon
                 fontSize="small"
                 sx={{ color: 'text.secondary', flexShrink: 0 }} />
-            <DescriptionText
+            <Typography
                 ref={textRef}
                 color="textSecondary"
-                expanded={expanded}
+                sx={{
+                    flex: '1 1 auto',
+                    lineHeight: '20px',
+                    minWidth: 0,
+                    overflowWrap: 'anywhere',
+                    whiteSpace: 'pre-line',
+                    ...(!expanded && {
+                        display: '-webkit-box',
+                        overflow: 'hidden',
+                        WebkitBoxOrient: 'vertical',
+                        WebkitLineClamp: 3,
+                    }),
+                }}
                 variant="body2">
                 {description}
-            </DescriptionText>
-            { isExpandable &&
-                <ExpandChevron expanded={expanded} fontSize="small" /> }
+            </Typography>
+            { isExpandable && <ExpandChevron expanded={expanded} fontSize="small" /> }
         </>
     );
 
     if (!isExpandable)
-        return <DescriptionRowStatic>{content}</DescriptionRowStatic>;
+        return <Box sx={baseSx}>{content}</Box>;
 
     return (
-        <DescriptionRowButton
+        <ButtonBase
             aria-expanded={expanded}
-            onClick={() => setExpanded(prev => !prev)}>
+            onClick={() => setExpanded(prev => !prev)}
+            sx={{
+                ...baseSx,
+                textAlign: 'left',
+                transition: 'background-color 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+                '&:hover': { bgcolor: 'action.hover' },
+            }}>
             {content}
-        </DescriptionRowButton>
+        </ButtonBase>
     );
 }
-
-function descriptionRowStyles(theme: Theme) {
-    return {
-        alignItems: 'flex-start',
-        display: 'flex',
-        gap: theme.spacing(1.5),
-        padding: theme.spacing(1.125, 1.5),
-        width: '100%',
-    };
-}
-
-const DescriptionRowStatic = styled(Box)(({ theme }) => descriptionRowStyles(theme));
-
-const DescriptionRowButton = styled(ButtonBase)(({ theme }) => ({
-    ...descriptionRowStyles(theme),
-    textAlign: 'left',
-    transition: theme.transitions.create('background-color', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    '&:hover': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-    },
-}));
-
-const DescriptionText = styled(Typography, {
-    shouldForwardProp: prop => prop !== 'expanded',
-})<{ expanded: boolean }>(({ expanded }) => ({
-    flex: '1 1 auto',
-    lineHeight: '20px',
-    minWidth: 0,
-    overflowWrap: 'anywhere',
-    whiteSpace: 'pre-line',
-    ...(!expanded ? {
-        display: '-webkit-box',
-        overflow: 'hidden',
-        WebkitBoxOrient: 'vertical',
-        WebkitLineClamp: 3,
-    } : undefined),
-}));

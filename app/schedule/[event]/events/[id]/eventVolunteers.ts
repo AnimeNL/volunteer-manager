@@ -3,36 +3,17 @@
 
 import 'server-only';
 
-import type { ScheduleListRowState } from '../../components/ScheduleListContext';
+import type { EventVolunteerRow } from './EventVolunteersSection';
 
-/**
- * Maximum number of volunteer shifts shown initially in the focused event view.
- */
 const kMaxFocusedVolunteers = 10;
 
-/**
- * Display-ready volunteer shift entry for an event's scheduled volunteers section.
- */
-export interface EventVolunteerShift {
-    canViewVolunteer: boolean;
+/** Display-ready volunteer shift entry for an event's scheduled volunteers section. */
+export interface EventVolunteerShift extends EventVolunteerRow {
     endMs: number;
-    href?: string;
-    id: number;
     isOwnTeam: boolean;
-    name: string;
-    progress?: number;
     startMs: number;
-    state: ScheduleListRowState;
-    teamColour?: string;
-    teamColourDark?: string;
-    teamName?: string;
-    time: string;
-    userId: number;
 }
 
-/**
- * Result of selecting a focused or expanded slice of chronological event volunteer shifts.
- */
 interface EventVolunteerWindow {
     hasOverflow: boolean;
     hiddenActive: number;
@@ -57,10 +38,6 @@ export function sortEventVolunteerShifts(
         (lhs.id - rhs.id));
 }
 
-/**
- * Selects up to `maxFocused` shift IDs in priority order: active own-team, active other teams,
- * upcoming soonest-first, then past most-recent-first.
- */
 function selectFocusedIds(
     sortedShifts: readonly EventVolunteerShift[], maxFocused: number): Set<number>
 {
@@ -86,13 +63,11 @@ function selectFocusedIds(
             lhs.name.localeCompare(rhs.name));
     }
 
-    const prioritized = [ ...activeOwn, ...activeOther, ...upcoming, ...past ];
-    return new Set<number>(prioritized.slice(0, maxFocused).map(shift => shift.id));
+    return new Set([ ...activeOwn, ...activeOther, ...upcoming, ...past ]
+        .slice(0, maxFocused).map(shift => shift.id));
 }
 
-/**
- * Formats a compact directional count hint for hidden shifts outside the focused window.
- */
+/** Formats a compact directional count hint for hidden shifts outside the focused window. */
 export function formatHiddenVolunteerHint(
     hiddenEarlier: number, hiddenActive: number, hiddenLater: number): string
 {
@@ -133,7 +108,7 @@ export function selectEventVolunteerWindow(
     let firstIdx = -1;
     let lastIdx = -1;
 
-    for (let index = 0; index < sortedShifts.length; index++) {
+    for (let index = 0; index < sortedShifts.length; ++index) {
         const shift = sortedShifts[index];
         if (!focusedIds.has(shift.id))
             continue;
@@ -148,21 +123,21 @@ export function selectEventVolunteerWindow(
     let hiddenLater = 0;
     let hiddenActive = 0;
 
-    for (let index = 0; index < sortedShifts.length; index++) {
+    for (let index = 0; index < sortedShifts.length; ++index) {
         const shift = sortedShifts[index];
         if (focusedIds.has(shift.id))
             continue;
 
         if (index < firstIdx)
-            hiddenEarlier++;
+            ++hiddenEarlier;
         else if (index > lastIdx)
-            hiddenLater++;
+            ++hiddenLater;
         else if (shift.state === 'active')
-            hiddenActive++;
+            ++hiddenActive;
         else if (shift.state === 'past')
-            hiddenEarlier++;
+            ++hiddenEarlier;
         else
-            hiddenLater++;
+            ++hiddenLater;
     }
 
     return {

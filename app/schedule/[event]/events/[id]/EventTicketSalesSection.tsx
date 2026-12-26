@@ -6,7 +6,6 @@ import Box from '@mui/material/Box';
 import type { EventTicketSalesEntry } from '../EventTickets';
 import { ScheduleListRow } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
-import { formatEuroPrice } from '../../lib/format';
 import { getSchedulePath } from '../../lib/navigationTypes';
 
 /**
@@ -38,8 +37,9 @@ export function EventTicketSalesSection(props: EventTicketSalesSectionProps) {
                 const progressColor = isSoldOut
                     ? 'error'
                     : ((progress ?? 0) < 75 ? 'success' : 'warning');
-                const price = entry.price !== undefined
-                    ? ` · ${formatEuroPrice(entry.price)}`
+                const euros = entry.price !== undefined ? entry.price / 100 : undefined;
+                const price = euros !== undefined
+                    ? ` · €${Number.isInteger(euros) ? euros : euros.toFixed(2)}`
                     : '';
 
                 const suffix = entry.limit !== undefined

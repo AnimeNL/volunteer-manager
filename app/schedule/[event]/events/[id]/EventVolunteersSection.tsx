@@ -9,8 +9,7 @@ import Chip from '@mui/material/Chip';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-import type { ScheduleListRowState } from '../../components/ScheduleListContext';
-import { ScheduleListRow } from '../../components/ScheduleList';
+import { ScheduleListRow, type ScheduleListRowState } from '../../components/ScheduleList';
 import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamDot } from '../../components/TeamDot';
 

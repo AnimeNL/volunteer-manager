@@ -21,18 +21,14 @@ export interface EventTicketHolder {
     orderNumber: string;
 }
 
-/**
- * Resolved ticket product name and active ticket holders for a programme event.
- */
+/** Ticket product name and active ticket holders for a programme event. */
 interface EventTicketHoldersResult {
     holders: EventTicketHolder[];
     productName: string;
     totalTickets: number;
 }
 
-/**
- * Ticket sales summary for a single product linked to a programme event.
- */
+/** Ticket sales summary for a single product linked to a programme event. */
 export interface EventTicketSalesEntry {
     id: number;
     limit?: number;
@@ -41,9 +37,7 @@ export interface EventTicketSalesEntry {
     sold: number;
 }
 
-/**
- * Details of a volunteer's valid festival ticket for display in the schedule portal.
- */
+/** Details of a volunteer's valid festival ticket for display in the schedule portal. */
 interface VolunteerTicketDetails {
     barcode: string;
     orderNumber: string;
@@ -99,16 +93,10 @@ export class EventTickets {
                 const orderNumber = service.formatPurchaseId(ticket.purchaseId);
                 const key = `${orderNumber}\0${name}`;
                 const existing = groupedHolders.get(key);
-                if (existing) {
-                    existing.count++;
-                } else {
-                    groupedHolders.set(key, {
-                        count: 1,
-                        id: `${ticket.id}`,
-                        name,
-                        orderNumber,
-                    });
-                }
+                if (existing)
+                    ++existing.count;
+                else
+                    groupedHolders.set(key, { count: 1, id: `${ticket.id}`, name, orderNumber });
             }
 
             const holders = [ ...groupedHolders.values() ].sort((lhs, rhs) =>
@@ -182,11 +170,9 @@ export class EventTickets {
             .filter(config => config.activityId === activityId && !!config.name)
             .map(config => ({
                 id: config.id,
-                limit: config.amount !== undefined && config.amount > 0
-                    ? config.amount
-                    : undefined,
+                limit: config.amount && config.amount > 0 ? config.amount : undefined,
                 name: formatTicketProductName(config.name!, activityTitle),
-                price: config.price !== undefined && config.price > 0 ? config.price : undefined,
+                price: config.price && config.price > 0 ? config.price : undefined,
                 sold: config.sold ?? 0,
             }))
             .sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));

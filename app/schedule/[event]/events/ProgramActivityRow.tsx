@@ -1,8 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { ScheduleListRowState } from '../components/ScheduleListContext';
-import { ScheduleListRow } from '../components/ScheduleList';
+import { ScheduleListRow, type ScheduleListRowState } from '../components/ScheduleList';
 import { AdultsOnlyStatusBadge, FavouriteStatusIcon, HiddenStatusIcon,
     TicketedStatusIcon } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -28,19 +27,8 @@ interface ProgramActivityRowProps {
  * Shared programme activity row rendered on area and location schedule pages.
  */
 export function ProgramActivityRow(props: ProgramActivityRowProps) {
-    const {
-        activityId,
-        adultsOnly,
-        eventSlug,
-        favourited,
-        hidden,
-        progress,
-        state,
-        subtitle,
-        ticketed,
-        time,
-        title,
-    } = props;
+    const { activityId, adultsOnly, eventSlug, favourited, hidden, progress, state, subtitle,
+        ticketed, time, title } = props;
 
     return (
         <ScheduleListRow

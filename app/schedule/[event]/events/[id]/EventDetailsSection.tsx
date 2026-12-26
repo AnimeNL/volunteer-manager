@@ -22,9 +22,7 @@ import { ScheduleSection } from '../../components/ScheduleSection';
 import { TeamLabel } from '../../components/TeamDot';
 import { pluralize } from '../../lib/format';
 
-/**
- * Server-side shift instruction entry resolved for an event activity and team.
- */
+/** Server-side shift instruction entry resolved for an event activity and team. */
 export interface EventShiftInstruction {
     canEdit: boolean;
     description?: string;
@@ -36,9 +34,7 @@ export interface EventShiftInstruction {
     teamName: string;
 }
 
-/**
- * Props accepted by the `<EventDetailsSection>` component.
- */
+/** Props accepted by the `<EventDetailsSection>` component. */
 interface EventDetailsSectionProps {
     adultsOnly?: boolean;
     description?: string;
@@ -47,50 +43,13 @@ interface EventDetailsSectionProps {
     instructions: readonly EventShiftInstruction[];
     maxVisitors?: number;
     url?: string;
-    /**
-     * When set, renders a warning row at the top of the Details section for internal or hidden
-     * events.
-     */
     visibility?: 'hidden' | 'internal';
 }
 
-/**
- * Renders the visibility warning row for internal or hidden events.
- */
-function EventVisibilityRow(props: { visibility: 'hidden' | 'internal' }) {
-    const { visibility } = props;
-    const visibilityLabel = visibility === 'internal'
-        ? 'Not listed on the public programme'
-        : 'Don’t share with visitors';
-    const visibilityChip = visibility === 'internal' ? 'Internal' : 'Hidden';
-
-    return (
-        <Stack
-            direction="row"
-            spacing={1.5}
-            sx={{
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                px: 1.5,
-                py: 1.125,
-            }}>
-            <Stack direction="row" spacing={1.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <VisibilityOffOutlinedIcon
-                    color="warning"
-                    fontSize="small"
-                    sx={{ flexShrink: 0 }} />
-                <Typography sx={{ color: 'warning.main', fontWeight: 500 }} variant="body2">
-                    {visibilityLabel}
-                </Typography>
-            </Stack>
-            <Chip color="warning" label={visibilityChip} size="small" variant="tonal" />
-        </Stack>
-    );
+function formatInstructionLabel(entry: EventShiftInstruction, showShiftNames: boolean): string {
+    return showShiftNames ? `${entry.teamName} · ${entry.shiftName}` : entry.teamName;
 }
 
-/**
- * Renders team-scoped shift instruction rows (or an editable placeholder when none exist yet).
- */
 function EventInstructionsRows(props: {
     editor?: React.ReactNode;
     populated: readonly EventShiftInstruction[];
@@ -119,9 +78,6 @@ function EventInstructionsRows(props: {
     return (
         <>
             { populated.map((entry, index) => {
-                const label = showShiftNames
-                    ? `${entry.teamName} · ${entry.shiftName}`
-                    : entry.teamName;
                 const leading = index === 0
                     ? (editor ?? (!showTeamHeaders
                         ? <AssignmentOutlinedIcon
@@ -140,14 +96,13 @@ function EventInstructionsRows(props: {
                             <Box sx={{ display: 'inline-flex', flexShrink: 0, mt: 0.25 }}>
                                 {leading}
                             </Box> }
-                        { !!editor && index > 0 &&
-                            <Box sx={{ flexShrink: 0, width: 20 }} /> }
+                        { !!editor && index > 0 && <Box sx={{ flexShrink: 0, width: 20 }} /> }
                         <Stack spacing={0.5} sx={{ flex: '1 1 auto', minWidth: 0 }}>
                             { showTeamHeaders &&
                                 <TeamLabel
                                     colour={entry.teamColour}
                                     colourDark={entry.teamColourDark}
-                                    name={label} /> }
+                                    name={formatInstructionLabel(entry, showShiftNames)} /> }
                             <Markdown content={entry.description!} variant="body2" />
                         </Stack>
                     </Stack>
@@ -182,9 +137,7 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
     const editableFields: TeamMarkdownField[] = instructions
         .filter(entry => entry.canEdit)
         .map(entry => {
-            const label = showShiftNames
-                ? `${entry.teamName} · ${entry.shiftName}`
-                : entry.teamName;
+            const label = formatInstructionLabel(entry, showShiftNames);
             return {
                 ariaLabel: `Instructions for ${label}`,
                 initialValue: entry.description,
@@ -215,7 +168,30 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
         <ScheduleSection title="Details" variant="segmented">
             { hasOperationalGroup &&
                 <ScheduleList>
-                    { !!visibility && <EventVisibilityRow visibility={visibility} /> }
+                    { !!visibility &&
+                        <ScheduleListRow
+                            leading={
+                                <VisibilityOffOutlinedIcon
+                                    color="warning"
+                                    fontSize="small"
+                                    sx={{ flexShrink: 0 }} />
+                            }
+                            title={
+                                <Box
+                                    component="span"
+                                    sx={{ color: 'warning.main', fontWeight: 500 }}>
+                                    {visibility === 'internal'
+                                        ? 'Not listed on the public programme'
+                                        : 'Don’t share with visitors'}
+                                </Box>
+                            }
+                            trailingAdornment={
+                                <Chip
+                                    color="warning"
+                                    label={visibility === 'internal' ? 'Internal' : 'Hidden'}
+                                    size="small"
+                                    variant="tonal" />
+                            } /> }
                     { hasInstructions &&
                         <EventInstructionsRows
                             editor={editor}
@@ -237,7 +213,9 @@ export function EventDetailsSection(props: EventDetailsSectionProps) {
                             trailing={pluralize(maxVisitors, 'visitor')} /> }
                     { !!adultsOnly &&
                         <ScheduleListRow
-                            leading={ <EighteenUpRatingOutlinedIcon fontSize="small" color="error" /> }
+                            leading={
+                                <EighteenUpRatingOutlinedIcon fontSize="small" color="error" />
+                            }
                             title="Age restriction"
                             trailing={
                                 <Box component="span" sx={{ color: 'error.main', fontWeight: 500 }}>

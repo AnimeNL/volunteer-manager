@@ -12,6 +12,10 @@ vi.mock('@lib/tickets', () => ({
     isTicketServiceConfigured: (...args: unknown[]) => mockIsTicketServiceConfigured(...args),
 }));
 
+function ticket(id: number, holder: string | undefined, purchaseId: string, cancelled = false) {
+    return { id, holder, purchaseId, cancelled };
+}
+
 describe('EventTickets', () => {
     beforeEach(() => {
         vi.clearAllMocks();
@@ -21,25 +25,23 @@ describe('EventTickets', () => {
         mockIsTicketServiceConfigured.mockReturnValue(true);
         mockCreateTicketService.mockResolvedValue({
             formatPurchaseId: (purchaseId: string) => `AC-${purchaseId}`,
-            listTicketConfigurations: vi.fn().mockResolvedValue([
-                {
-                    activityId: 43529,
-                    id: 285,
-                    name: 'Ramen Workshop - Standard',
-                    ticketTypeId: 'type-285',
-                },
-            ]),
+            listTicketConfigurations: vi.fn().mockResolvedValue([ {
+                activityId: 43529,
+                id: 285,
+                name: 'Ramen Workshop - Standard',
+                ticketTypeId: 'type-285',
+            } ]),
             listTicketsForType: vi.fn().mockResolvedValue([
-                { id: 1, holder: 'Anna de Vries', purchaseId: '412', cancelled: false },
-                { id: 2, holder: ' Anna de Vries ', purchaseId: '412', cancelled: false },
-                { id: 3, holder: 'Anna de Vries', purchaseId: '412', cancelled: false },
-                { id: 4, holder: 'Anna de Vries', purchaseId: '412', cancelled: true },
-                { id: 5, holder: 'Daan Bakker', purchaseId: '331', cancelled: false },
-                { id: 6, holder: 'Daan Bakker', purchaseId: '889', cancelled: false },
-                { id: 7, holder: 'Daan Bakker', purchaseId: '889', cancelled: false },
-                { id: 8, holder: 'Bram van der Berg', purchaseId: '412', cancelled: false },
-                { id: 9, holder: '   ', purchaseId: '500', cancelled: false },
-                { id: 10, holder: undefined, purchaseId: '500', cancelled: false },
+                ticket(1, 'Anna de Vries', '412'),
+                ticket(2, ' Anna de Vries ', '412'),
+                ticket(3, 'Anna de Vries', '412'),
+                ticket(4, 'Anna de Vries', '412', /* cancelled= */ true),
+                ticket(5, 'Daan Bakker', '331'),
+                ticket(6, 'Daan Bakker', '889'),
+                ticket(7, 'Daan Bakker', '889'),
+                ticket(8, 'Bram van der Berg', '412'),
+                ticket(9, '   ', '500'),
+                ticket(10, undefined, '500'),
             ]),
         });
 

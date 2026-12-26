@@ -45,11 +45,8 @@ export default async function ScheduleLocationPage(
     if (!timeslots.length)
         notFound();
 
-    const singleActivityId = timeslots.every(slot => slot.activityId === timeslots[0].activityId)
-        ? timeslots[0].activityId
-        : undefined;
-    if (singleActivityId !== undefined)
-        redirect(getSchedulePath(event.slug, `/events/${singleActivityId}`));
+    if (timeslots.every(slot => slot.activityId === timeslots[0].activityId))
+        redirect(getSchedulePath(event.slug, `/events/${timeslots[0].activityId}`));
 
     const [ favouritedActivityIds, ticketedActivityIds ] = await Promise.all([
         getFavouritedActivityIds(event.id, user.id),
@@ -84,13 +81,12 @@ export default async function ScheduleLocationPage(
     }
 
     const days = groupEntriesByDay(entries, event.timeZone);
-    const hasLocationMap = Boolean(event.mapUrl && location.polygon);
 
     return (
         <Page
             header={
                 <Header
-                    actions={hasLocationMap &&
+                    actions={Boolean(event.mapUrl && location.polygon) &&
                         <MapLinkButton
                             href={getSchedulePath(event.slug, `/map?location=${location.id}`)}
                             label="Show location on map" />}
