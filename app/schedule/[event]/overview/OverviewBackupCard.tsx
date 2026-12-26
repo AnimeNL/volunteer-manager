@@ -11,14 +11,8 @@ import { OverviewExpandableCard, OverviewVolunteerRow } from './OverviewExpandab
 import { formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
 
-/**
- * Threshold (in minutes) at which a starting backup shift is highlighted as imminent.
- */
 const kImminentThresholdMinutes = 15;
 
-/**
- * Props accepted by `<OverviewBackupCard>`.
- */
 interface OverviewBackupCardProps {
     data: OverviewBackupData;
     eventSlug: string;

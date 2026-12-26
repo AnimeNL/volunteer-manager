@@ -67,9 +67,6 @@ function UnseenVolunteerRow(props: {
     );
 }
 
-/**
- * Props accepted by `<OverviewUnseenShiftsCard>`.
- */
 interface OverviewUnseenShiftsCardProps {
     data: OverviewUnseenShiftsData;
     eventSlug: string;

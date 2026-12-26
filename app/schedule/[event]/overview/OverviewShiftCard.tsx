@@ -6,98 +6,67 @@
 import ArrowForwardIcon from '@mui/icons-material/ArrowForward';
 import Box from '@mui/material/Box';
 import Card from '@mui/material/Card';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
-import Stack from '@mui/material/Stack';
-import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { OverviewShifts } from './overviewShifts';
 import { Badge } from '../components/Badge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { MapLinkButton } from '../components/MapLinkButton';
-import { OverviewCardFooterContent } from './OverviewCardFooterContent';
+import { OverviewCardFooterContent, OverviewHeroRow } from './OverviewCardFooterContent';
 import { clampProgress } from '../components/ScheduleRowPrimitives';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 
-/**
- * Dimensions for the 32px radial progress ring rendered for the active shift.
- */
 const kRingSizePx = 32;
 const kRingRadius = 16;
 const kRingCircumference = 2 * Math.PI * kRingRadius;
 
-/**
- * Props accepted by the `<OverviewShiftCard>` component.
- */
 interface OverviewShiftCardProps {
-    /**
-     * Slug of the active event used to build schedule deep-links.
-     */
     eventSlug: string;
-
-    /**
-     * Current active and/or next upcoming shift for the signed-in volunteer.
-     */
     shifts: OverviewShifts;
 }
 
-/**
- * Shared hero row layout used by both the active shift row and the standalone upcoming shift card.
- */
-function ShiftHeroRow(props: {
-    label: string;
-    leading: React.ReactNode;
-    location?: string;
-    timing: string;
-    title: string;
-    trailingSpacer?: boolean;
+function ShiftRowWithMap(props: {
+    children: React.ReactNode;
+    eventSlug: string;
+    href: string;
+    mapLocationId?: number;
+    mapSize?: 'medium' | 'small';
+    rowVariant: 'active' | 'solo' | 'upcoming';
 }) {
-    const { label, leading, location, timing, title, trailingSpacer = false } = props;
+    const { children, eventSlug, href, mapLocationId, mapSize = 'medium', rowVariant } = props;
 
     return (
-        <Stack direction="row" spacing={1.5}
-               sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
-            {leading}
-            <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: trailingSpacer ? 4.5 : 0 }}>
-                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
-                    <Typography color="primary" component="span" variant="overline">
-                        {label}
-                    </Typography>
-                    <Typography color="textSecondary" component="span" variant="caption">
-                        ·
-                    </Typography>
-                    <Typography color="textSecondary" component="span" variant="caption">
-                        {timing}
-                    </Typography>
-                </Stack>
-                <Typography
-                    color="textPrimary"
-                    noWrap
-                    sx={{ mt: 0.25 }}
-                    variant="subtitle2">
-                    {title}
-                </Typography>
-                { !!location && (
-                    <Typography color="textSecondary" component="div" noWrap variant="body2">
-                        {location}
-                    </Typography>
-                ) }
-            </Box>
-            <ChevronRightIcon fontSize="small" sx={{ color: 'primary.main', flexShrink: 0 }} />
-        </Stack>
+        <Box sx={{ position: 'relative' }}>
+            <ShiftCardRow
+                href={href}
+                rowVariant={rowVariant}
+                surface={rowVariant === 'active' ? 'none' : undefined}>
+                {children}
+            </ShiftCardRow>
+            { mapLocationId !== undefined &&
+                <Box sx={{
+                    position: 'absolute',
+                    right: 34,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    zIndex: 1,
+                }}>
+                    <MapLinkButton
+                        href={getSchedulePath(eventSlug, `/map?location=${mapLocationId}`)}
+                        label="Show shift location on map"
+                        size={mapSize} />
+                </Box> }
+        </Box>
     );
 }
 
 /**
  * Displays a borderless M3 tonal card showing the volunteer's active shift (with a radial progress
- * ring and live indicator) and/or next upcoming shift. Each row links directly to the volunteer's
- * schedule page and expands the corresponding shift.
+ * ring and live indicator) and/or next upcoming shift.
  */
 export function OverviewShiftCard(props: OverviewShiftCardProps) {
-    const { eventSlug, shifts } = props;
-    const { active, upcoming } = shifts;
-
+    const { eventSlug, shifts: { active, upcoming } } = props;
     if (!active && !upcoming)
         return null;
 
@@ -110,78 +79,62 @@ export function OverviewShiftCard(props: OverviewShiftCardProps) {
             overflow: 'hidden',
         }}>
             { !!active &&
-                <Box sx={{ position: 'relative' }}>
-                    <ActiveShiftRow href={`${scheduleBasePath}?shift=${active.id}`} surface="none">
-                        <ShiftHeroRow
-                            label="On shift"
-                            leading={ <ProgressRing progress={active.progress} /> }
-                            location={active.location}
-                            timing={`until ${active.until}`}
-                            title={active.title}
-                            trailingSpacer={active.mapLocationId !== undefined} />
-                    </ActiveShiftRow>
-                    { active.mapLocationId !== undefined &&
-                        <MapButtonSlot>
-                            <MapLinkButton
-                                href={getSchedulePath(
-                                    eventSlug, `/map?location=${active.mapLocationId}`)}
-                                label="Show shift location on map" />
-                        </MapButtonSlot> }
-                </Box> }
+                <ShiftRowWithMap
+                    eventSlug={eventSlug}
+                    href={`${scheduleBasePath}?shift=${active.id}`}
+                    mapLocationId={active.mapLocationId}
+                    rowVariant="active">
+                    <OverviewHeroRow
+                        label="On shift"
+                        leading={ <ProgressRing progress={active.progress} /> }
+                        subtitle={active.location}
+                        timing={`until ${active.until}`}
+                        title={active.title}
+                        trailingSpacer={active.mapLocationId !== undefined} />
+                </ShiftRowWithMap> }
             { !!upcoming &&
-                <Box sx={{ position: 'relative' }}>
-                    <UpcomingShiftRow
-                        href={`${scheduleBasePath}?shift=${upcoming.id}`}
-                        solo={!active}>
-                        { !!active &&
-                            <OverviewCardFooterContent
-                                chevron
-                                timing={upcoming.startLabel}
-                                title={upcoming.title}
-                                titleVariant="subtitle2"
-                                trailingSpacer={upcoming.mapLocationId !== undefined} /> }
-                        { !active &&
-                            <ShiftHeroRow
-                                label="Next shift"
-                                leading={
-                                    <Box sx={{
-                                        alignItems: 'center',
-                                        bgcolor: mixColor('var(--mui-palette-primary-main)', 20),
-                                        borderRadius: '50%',
-                                        color: 'primary.main',
-                                        display: 'flex',
-                                        flexShrink: 0,
-                                        height: kRingSizePx,
-                                        justifyContent: 'center',
-                                        width: kRingSizePx,
-                                    }}>
-                                        <ArrowForwardIcon fontSize="small" />
-                                    </Box>
-                                }
-                                location={upcoming.location}
-                                timing={upcoming.startLabel}
-                                title={upcoming.title}
-                                trailingSpacer={upcoming.mapLocationId !== undefined} /> }
-                    </UpcomingShiftRow>
-                    { upcoming.mapLocationId !== undefined &&
-                        <MapButtonSlot>
-                            <MapLinkButton
-                                href={getSchedulePath(
-                                    eventSlug, `/map?location=${upcoming.mapLocationId}`)}
-                                label="Show shift location on map"
-                                size={active ? 'small' : 'medium'} />
-                        </MapButtonSlot> }
-                </Box> }
+                <ShiftRowWithMap
+                    eventSlug={eventSlug}
+                    href={`${scheduleBasePath}?shift=${upcoming.id}`}
+                    mapLocationId={upcoming.mapLocationId}
+                    mapSize={active ? 'small' : 'medium'}
+                    rowVariant={active ? 'upcoming' : 'solo'}>
+                    { !!active &&
+                        <OverviewCardFooterContent
+                            chevron
+                            timing={upcoming.startLabel}
+                            title={upcoming.title}
+                            titleVariant="subtitle2"
+                            trailingSpacer={upcoming.mapLocationId !== undefined} /> }
+                    { !active &&
+                        <OverviewHeroRow
+                            label="Next shift"
+                            leading={
+                                <Box sx={{
+                                    alignItems: 'center',
+                                    bgcolor: mixColor('var(--mui-palette-primary-main)', 20),
+                                    borderRadius: '50%',
+                                    color: 'primary.main',
+                                    display: 'flex',
+                                    flexShrink: 0,
+                                    height: kRingSizePx,
+                                    justifyContent: 'center',
+                                    width: kRingSizePx,
+                                }}>
+                                    <ArrowForwardIcon fontSize="small" />
+                                </Box>
+                            }
+                            subtitle={upcoming.location}
+                            timing={upcoming.startLabel}
+                            title={upcoming.title}
+                            trailingSpacer={upcoming.mapLocationId !== undefined} /> }
+                </ShiftRowWithMap> }
         </Card>
     );
 }
 
-/**
- * Radial progress ring with a subtle pulsing live indicator at its centre.
- */
 function ProgressRing(props: { progress: number }) {
-    const clamped = clampProgress(props.progress);
-    const dashOffset = kRingCircumference * (1 - clamped / 100);
+    const dashOffset = kRingCircumference * (1 - clampProgress(props.progress) / 100);
 
     return (
         <Box
@@ -200,22 +153,14 @@ function ProgressRing(props: { progress: number }) {
                 viewBox="0 0 36 36"
                 sx={{ height: '100%', transform: 'rotate(-90deg)', width: '100%' }}>
                 <circle
-                    cx="18"
-                    cy="18"
-                    fill="none"
-                    r={kRingRadius}
-                    stroke={mixColor('var(--mui-palette-primary-main)', 24)}
-                    strokeWidth="2.75" />
+                    cx="18" cy="18" fill="none" r={kRingRadius}
+                    stroke={mixColor('var(--mui-palette-primary-main)', 24)} strokeWidth="2.75" />
                 <circle
-                    cx="18"
-                    cy="18"
-                    fill="none"
-                    r={kRingRadius}
+                    cx="18" cy="18" fill="none" r={kRingRadius}
                     stroke="var(--mui-palette-primary-main)"
                     strokeDasharray={kRingCircumference.toFixed(1)}
                     strokeDashoffset={dashOffset.toFixed(1)}
-                    strokeLinecap="round"
-                    strokeWidth="2.75" />
+                    strokeLinecap="round" strokeWidth="2.75" />
             </Box>
             <Box sx={{ display: 'inline-flex', position: 'absolute' }}>
                 <Badge animation="breathe" severity="primary" variant="dot" />
@@ -224,71 +169,43 @@ function ProgressRing(props: { progress: number }) {
     );
 }
 
-const ActiveShiftRow = styled(InteractiveSurface)(({ theme }) => {
+const ShiftCardRow = styled(InteractiveSurface, {
+    shouldForwardProp: prop => prop !== 'rowVariant',
+})<{ rowVariant: 'active' | 'solo' | 'upcoming' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
-    const lightStart = mixColor(palette.primary.main, 22, palette.background.paper);
-    const lightEnd = mixColor(palette.primary.main, 12, palette.background.paper);
-    const darkStart = mixColor(palette.primary.main, 24, palette.background.paper);
-    const darkEnd = mixColor(palette.primary.main, 14, palette.background.paper);
-
-    return {
-        backgroundImage: `linear-gradient(135deg, ${lightStart} 0%, ${lightEnd} 100%)`,
-        padding: theme.spacing(1.75, 1.5),
-
-        '&:hover': {
-            filter: 'brightness(0.97)',
-        },
-
-        ...theme.applyStyles('dark', {
-            backgroundImage: `linear-gradient(135deg, ${darkStart} 0%, ${darkEnd} 100%)`,
-
-            '&:hover': {
-                filter: 'brightness(1.05)',
-            },
-        }),
-    };
-});
-
-const UpcomingShiftRow = styled(InteractiveSurface, {
-    shouldForwardProp: prop => prop !== 'solo',
-})<{ solo: boolean }>(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-    const soloStart = mixColor(palette.secondary.main, 65, palette.background.paper);
-    const soloEnd = mixColor(palette.secondary.main, 40, palette.background.paper);
+    const gradient = (color: string, start: number, end: number) =>
+        `linear-gradient(135deg, ${mixColor(color, start, palette.background.paper)} 0%, ` +
+        `${mixColor(color, end, palette.background.paper)} 100%)`;
 
     return {
         padding: theme.spacing(1.25, 1.5),
-
         '&:hover': {
             backgroundColor: mixColor(palette.primary.main, 8),
         },
-
         variants: [
             {
-                props: { solo: true },
+                props: { rowVariant: 'active' },
                 style: {
-                    backgroundImage: `linear-gradient(135deg, ${soloStart} 0%, ${soloEnd} 100%)`,
-                    padding: theme.spacing(1.5),
-
-                    '&:hover': {
-                        filter: 'brightness(0.97)',
-                    },
-
+                    backgroundImage: gradient(palette.primary.main, 22, 12),
+                    padding: theme.spacing(1.75, 1.5),
+                    '&:hover': { filter: 'brightness(0.97)' },
                     ...theme.applyStyles('dark', {
-                        '&:hover': {
-                            filter: 'brightness(1.05)',
-                        },
+                        backgroundImage: gradient(palette.primary.main, 24, 14),
+                        '&:hover': { filter: 'brightness(1.05)' },
+                    }),
+                },
+            },
+            {
+                props: { rowVariant: 'solo' },
+                style: {
+                    backgroundImage: gradient(palette.secondary.main, 65, 40),
+                    padding: theme.spacing(1.5),
+                    '&:hover': { filter: 'brightness(0.97)' },
+                    ...theme.applyStyles('dark', {
+                        '&:hover': { filter: 'brightness(1.05)' },
                     }),
                 },
             },
         ],
     };
-});
-
-const MapButtonSlot = styled(Box)({
-    position: 'absolute',
-    right: 34,
-    top: '50%',
-    transform: 'translateY(-50%)',
-    zIndex: 1,
 });

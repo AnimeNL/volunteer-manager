@@ -7,9 +7,53 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
 
-/**
- * Props accepted by `<OverviewCardFooterContent>`.
- */
+interface OverviewHeroRowProps {
+    chevronColor?: string;
+    label: string;
+    labelColor?: 'error' | 'primary';
+    leading: React.ReactNode;
+    subtitle?: React.ReactNode;
+    timing: string;
+    title: string;
+    trailingSpacer?: boolean;
+}
+
+/** Shared hero row layout used by `<OverviewShiftCard>` and `<OverviewHelpRequestsCard>`. */
+export function OverviewHeroRow(props: OverviewHeroRowProps) {
+    const { chevronColor = 'primary.main', label, labelColor = 'primary', leading, subtitle,
+        timing, title, trailingSpacer = false } = props;
+
+    return (
+        <Stack
+            direction="row"
+            spacing={1.5}
+            sx={{ alignItems: 'center', minWidth: 0, width: '100%' }}>
+            {leading}
+            <Box sx={{ flex: '1 1 auto', minWidth: 0, pr: trailingSpacer ? 4.5 : 0 }}>
+                <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center' }}>
+                    <Typography color={labelColor} component="span" variant="overline">
+                        {label}
+                    </Typography>
+                    <Typography color="textSecondary" component="span" variant="caption">
+                        ·
+                    </Typography>
+                    <Typography color="textSecondary" component="span" variant="caption">
+                        {timing}
+                    </Typography>
+                </Stack>
+                <Typography color="textPrimary" noWrap sx={{ mt: 0.25 }} variant="subtitle2">
+                    {title}
+                </Typography>
+                { !!subtitle &&
+                    <Typography color="textSecondary" component="div" noWrap variant="body2">
+                        {subtitle}
+                    </Typography> }
+            </Box>
+            <ChevronRightIcon fontSize="small" sx={{ color: chevronColor, flexShrink: 0 }} />
+        </Stack>
+    );
+}
+
 interface OverviewCardFooterContentProps {
     chevron?: boolean;
     imminent?: boolean;
@@ -24,14 +68,8 @@ interface OverviewCardFooterContentProps {
  * and optional navigation chevron) used by `<OverviewShiftCard>` and `<OverviewBackupCard>`.
  */
 export function OverviewCardFooterContent(props: OverviewCardFooterContentProps) {
-    const {
-        chevron = false,
-        imminent = false,
-        timing,
-        title,
-        titleVariant = 'body2',
-        trailingSpacer = false,
-    } = props;
+    const { chevron = false, imminent = false, timing, title, titleVariant = 'body2',
+        trailingSpacer = false } = props;
 
     return (
         <Stack

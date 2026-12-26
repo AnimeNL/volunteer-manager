@@ -31,15 +31,8 @@ interface OverviewBannerProps {
  * Shared full-bleed banner card used by `<NardoAdvice>` and `<OverviewCompletedCard>`.
  */
 export function OverviewBanner(props: OverviewBannerProps) {
-    const {
-        badge,
-        badgeSx,
-        children,
-        contentPt = 6,
-        href,
-        imagePosition = 'center',
-        imageSrc,
-    } = props;
+    const { badge, badgeSx, children, contentPt = 6, href, imagePosition = 'center',
+        imageSrc } = props;
 
     const frameSx = {
         alignItems: 'flex-end',

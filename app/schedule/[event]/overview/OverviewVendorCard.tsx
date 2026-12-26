@@ -18,44 +18,18 @@ import { getSchedulePath } from '../lib/navigationTypes';
 
 import { kVendorPresentation } from '../vendors/vendorPresentation';
 
-/**
- * Entry describing a single on-site vendor team row in `<OverviewVendorCard>`.
- */
+/** Entry describing a single on-site vendor team row in `<OverviewVendorCard>`. */
 export interface OverviewVendorEntry {
-    /**
-     * Whether this row links through to the vendor team's full schedule.
-     */
     clickable: boolean;
-
-    /**
-     * Alphabetically sorted first names of personnel currently on site (empty when nobody is).
-     */
     names: string[];
-
-    /**
-     * Vendor team represented by this row.
-     */
     team: VendorTeam;
 }
 
-/**
- * Props accepted by the <OverviewVendorCard> component.
- */
 interface OverviewVendorCardProps {
-    /**
-     * Ordered list of vendor teams to display in the unified card.
-     */
     entries: OverviewVendorEntry[];
-
-    /**
-     * Slug of the active event used to build destination URLs for clickable entries.
-     */
     eventSlug: string;
 }
 
-/**
- * Formats an ordered list of on-site personnel names as prose (e.g. "A, B and C").
- */
 function formatVendorNames(names: string[]): string {
     return names.length ? formatVolunteerNames(names) : 'Nobody is currently on site';
 }

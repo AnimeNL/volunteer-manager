@@ -18,21 +18,9 @@ import { IconBadge } from '../components/IconBadge';
 import { InteractiveSurface } from '../components/InteractiveSurface';
 import { mixColor } from '../lib/scheduleStyles';
 
-/**
- * Accent slot key identifying which analogous palette tone a supporting tile uses.
- */
+/** Accent slot key identifying which analogous palette tone a supporting tile uses. */
 export type TileAccentKey = 'secondary' | M3TileAccentKey;
 
-/**
- * Layout variant for `<OverviewTile>`:
- * - `action`: vertical card for the supporting grid (icon + optional badge on top, label below).
- * - `compact`: single-row horizontal bar for secondary resource tiles.
- */
-type OverviewTileLayout = 'action' | 'compact';
-
-/**
- * CSS variable palette token mapping for each tile accent key.
- */
 function resolveTileToneCss(accent: TileAccentKey) {
     if (accent === 'secondary') {
         return {
@@ -52,48 +40,14 @@ function resolveTileToneCss(accent: TileAccentKey) {
     };
 }
 
-/**
- * Props accepted by the `<OverviewTile>` component.
- */
 interface OverviewTileProps {
-    /**
-     * Analogous M3 accent tone for the tile surface and icon badge.
-     */
     accent: TileAccentKey;
-
-    /**
-     * Positive unread/pending count rendered as a pulsing notification pill.
-     */
     badge?: number;
-
-    /**
-     * Destination URL navigated to when the tile is activated.
-     */
     href: string;
-
-    /**
-     * MUI icon component rendered in both the icon badge and the corner watermark.
-     */
     icon: typeof SvgIcon;
-
-    /**
-     * Primary tile heading.
-     */
     label: string;
-
-    /**
-     * Visual layout variant for the tile. Defaults to `'action'`.
-     */
-    layout?: OverviewTileLayout;
-
-    /**
-     * Optional dismiss callback; when set, renders an inline close button on the right edge.
-     */
+    layout?: 'action' | 'compact';
     onDismiss?: () => void;
-
-    /**
-     * Optional secondary caption displayed beneath `label`.
-     */
     subtitle?: string;
 }
 
@@ -102,16 +56,8 @@ interface OverviewTileProps {
  * horizontal layouts on a shared `<InteractiveSurface>`.
  */
 export function OverviewTile(props: OverviewTileProps) {
-    const {
-        accent,
-        badge,
-        href,
-        icon: Icon,
-        label,
-        layout = 'action',
-        onDismiss,
-        subtitle,
-    } = props;
+    const { accent, badge, href, icon: Icon, label, layout = 'action', onDismiss,
+        subtitle } = props;
 
     const tone = resolveTileToneCss(accent);
     const isCompact = layout === 'compact';
@@ -123,53 +69,6 @@ export function OverviewTile(props: OverviewTileProps) {
             <Icon fontSize="small" />
         </IconBadge>
     );
-
-    const labelBlock = (
-        <Box sx={{
-            maxWidth: '100%',
-            minWidth: 0,
-            ...(isCompact ? { flex: '1 1 auto' } : undefined),
-        }}>
-            <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
-                <Typography
-                    noWrap
-                    sx={{ lineHeight: 1.2 }}
-                    variant="subtitle2">
-                    {label}
-                </Typography>
-                <ArrowForwardIcon
-                    data-tile-arrow=""
-                    fontSize="inherit"
-                    sx={{
-                        flexShrink: 0,
-                        opacity: hasBadge ? 0.85 : 0.55,
-                        transition: 'opacity 200ms ease-out, transform 200ms ease-out',
-                    }} />
-            </Stack>
-            { !!subtitle &&
-                <Typography
-                    noWrap
-                    sx={{
-                        display: 'block',
-                        lineHeight: 1.25,
-                        mt: 0.25,
-                        opacity: 0.78,
-                    }}
-                    variant="caption">
-                    {subtitle}
-                </Typography> }
-        </Box>
-    );
-
-    const countBadge = hasBadge ? (
-        <Badge
-            animation="pulse"
-            aria-label={`${badge} unread`}
-            count={badge}
-            cutoutColor={tone.background}
-            liveDot
-            severity="error" />
-    ) : null;
 
     const surface = (
         <TileSurface
@@ -206,9 +105,41 @@ export function OverviewTile(props: OverviewTileProps) {
                         width: '100%',
                     }}>
                         {iconBadge}
-                        {countBadge}
+                        { hasBadge &&
+                            <Badge
+                                animation="pulse"
+                                aria-label={`${badge} unread`}
+                                count={badge}
+                                cutoutColor={tone.background}
+                                liveDot
+                                severity="error" /> }
                     </Stack> }
-                {labelBlock}
+                <Box sx={{
+                    maxWidth: '100%',
+                    minWidth: 0,
+                    ...(isCompact ? { flex: '1 1 auto' } : undefined),
+                }}>
+                    <Stack direction="row" spacing={0.5} sx={{ alignItems: 'center', minWidth: 0 }}>
+                        <Typography noWrap sx={{ lineHeight: 1.2 }} variant="subtitle2">
+                            {label}
+                        </Typography>
+                        <ArrowForwardIcon
+                            data-tile-arrow=""
+                            fontSize="inherit"
+                            sx={{
+                                flexShrink: 0,
+                                opacity: hasBadge ? 0.85 : 0.55,
+                                transition: 'opacity 200ms ease-out, transform 200ms ease-out',
+                            }} />
+                    </Stack>
+                    { !!subtitle &&
+                        <Typography
+                            noWrap
+                            sx={{ display: 'block', lineHeight: 1.25, mt: 0.25, opacity: 0.78 }}
+                            variant="caption">
+                            {subtitle}
+                        </Typography> }
+                </Box>
             </Stack>
         </TileSurface>
     );
@@ -217,40 +148,28 @@ export function OverviewTile(props: OverviewTileProps) {
         return surface;
 
     return (
-        <TileWrapper>
+        <Box sx={{ height: '100%', minWidth: 0, position: 'relative' }}>
             {surface}
-            <TileDismissButton
+            <IconButton
                 aria-label={`Dismiss ${label}`}
                 onClick={onDismiss}
                 size="small"
-                sx={{ color: tone.text }}>
+                sx={{
+                    color: tone.text,
+                    opacity: 0.72,
+                    position: 'absolute',
+                    right: 8,
+                    top: '50%',
+                    transform: 'translateY(-50%)',
+                    transition: 'opacity 200ms cubic-bezier(0.4, 0, 0.2, 1)',
+                    zIndex: 3,
+                    '&:hover': { opacity: 1 },
+                }}>
                 <CloseIcon fontSize="small" />
-            </TileDismissButton>
-        </TileWrapper>
+            </IconButton>
+        </Box>
     );
 }
-
-const TileWrapper = styled('div')({
-    height: '100%',
-    minWidth: 0,
-    position: 'relative',
-});
-
-const TileDismissButton = styled(IconButton)(({ theme }) => ({
-    opacity: 0.72,
-    position: 'absolute',
-    right: theme.spacing(1),
-    top: '50%',
-    transform: 'translateY(-50%)',
-    transition: theme.transitions.create('opacity', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    zIndex: 3,
-
-    '&:hover': {
-        opacity: 1,
-    },
-}));
 
 const TileWatermark = styled('div', {
     shouldForwardProp: prop => prop !== 'compact' && prop !== 'insetWatermark',
@@ -269,9 +188,6 @@ const TileWatermark = styled('div', {
     },
 }));
 
-/**
- * Interactive flat tonal tile surface owning the hover tint and child micro-interactions.
- */
 const TileSurface = styled(InteractiveSurface, {
     shouldForwardProp: prop => prop !== 'accent' && prop !== 'compact' && prop !== 'dismissible',
 })<{ accent: TileAccentKey; compact?: boolean; dismissible?: boolean }>(({ accent, theme }) => {
@@ -291,23 +207,16 @@ const TileSurface = styled(InteractiveSurface, {
         textAlign: 'left',
         textDecoration: 'none',
         width: '100%',
-
         variants: [
             {
                 props: { compact: true },
-                style: {
-                    minHeight: 54,
-                    padding: theme.spacing(1.25, 1.5),
-                },
+                style: { minHeight: 54, padding: theme.spacing(1.25, 1.5) },
             },
             {
                 props: { dismissible: true },
-                style: {
-                    paddingRight: theme.spacing(5.5),
-                },
+                style: { paddingRight: theme.spacing(5.5) },
             },
         ],
-
         '&::after': {
             backgroundColor: 'transparent',
             content: '""',
@@ -319,29 +228,15 @@ const TileSurface = styled(InteractiveSurface, {
             }),
             zIndex: 2,
         },
-
         '&:hover': {
-            '&::after': {
-                backgroundColor: palette.action.hover,
-            },
-            '& [data-tile-arrow]': {
-                opacity: 1,
-                transform: 'translateX(3px)',
-            },
-            '& [data-tile-watermark]': {
-                opacity: 0.2,
-                transform: 'rotate(-3deg) scale(1.12)',
-            },
+            '&::after': { backgroundColor: palette.action.hover },
+            '& [data-tile-arrow]': { opacity: 1, transform: 'translateX(3px)' },
+            '& [data-tile-watermark]': { opacity: 0.2, transform: 'rotate(-3deg) scale(1.12)' },
         },
-
         '@media (prefers-reduced-motion: reduce)': {
             '&:hover': {
-                '& [data-tile-arrow]': {
-                    transform: 'none',
-                },
-                '& [data-tile-watermark]': {
-                    transform: 'rotate(-10deg)',
-                },
+                '& [data-tile-arrow]': { transform: 'none' },
+                '& [data-tile-watermark]': { transform: 'rotate(-10deg)' },
             },
         },
     };

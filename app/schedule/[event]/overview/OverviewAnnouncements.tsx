@@ -13,9 +13,7 @@ import { Markdown } from '@components/Markdown';
 import { TeamLabel } from '../components/TeamDot';
 import { mixColor } from '../lib/scheduleStyles';
 
-/**
- * Single team-scoped announcement active for an event.
- */
+/** Single team-scoped announcement active for an event. */
 export interface OverviewAnnouncement {
     message: string;
     teamColour: string;
@@ -25,17 +23,11 @@ export interface OverviewAnnouncement {
     updatedAtMs?: number;
 }
 
-/**
- * Resolved announcements payload for the signed-in volunteer on the overview page.
- */
 interface OverviewAnnouncementsData {
     announcements: OverviewAnnouncement[];
     showTeamHeaders: boolean;
 }
 
-/**
- * Props accepted by `<OverviewAnnouncements>`.
- */
 interface OverviewAnnouncementsProps {
     data: OverviewAnnouncementsData;
     updatedLabel?: string;

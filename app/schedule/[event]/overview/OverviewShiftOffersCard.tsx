@@ -10,23 +10,18 @@ import { useState } from 'react';
 import Alert from '@mui/material/Alert';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import ButtonBase from '@mui/material/ButtonBase';
-import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Collapse from '@mui/material/Collapse';
 import MuiLink from '@mui/material/Link';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
-import { styled } from '@mui/material/styles';
 
 import type { OverviewPendingShiftOffer, OverviewShiftOffersData }
     from './OverviewShiftOffersSelector';
 import { Avatar } from '@components/Avatar';
-import { OverviewExpandableCard } from './OverviewExpandableCard';
+import { OverviewExpandableCard, OverviewVolunteerRow } from './OverviewExpandableCard';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { ScheduleRowContent } from '../components/ScheduleRowPrimitives';
 import { TeamChip } from '../components/ScheduleChips';
-import { TeamDot } from '../components/TeamDot';
 import { VolunteerContactActions } from '../volunteers/VolunteerContactActions';
 import { formatShortRelativeTime, formatVolunteerNames } from '../lib/format';
 import { getSchedulePath } from '../lib/navigationTypes';
@@ -89,9 +84,9 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
             if (response.success) {
                 setSelectedOffer(undefined);
                 router.refresh();
-            } else {
-                setError(response.error ?? 'Unable to update this shift offer.');
+                return;
             }
+            setError(response.error ?? 'Unable to update this shift offer.');
         } catch {
             setError('Unable to update this shift offer.');
         } finally {
@@ -109,50 +104,20 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                 tone="error"
                 unitLabel="shift offer">
                 { offers.map(offer => (
-                    <OfferRowButton
+                    <OverviewVolunteerRow
+                        avatar={offer.avatar}
                         key={offer.assignmentId}
+                        name={offer.name}
                         onClick={() => {
                             setError(undefined);
                             setSelectedOffer(offer);
-                        }}>
-                        <ScheduleRowContent
-                            endAdornment={
-                                <ChevronRightIcon
-                                    fontSize="small"
-                                    sx={{ color: 'text.secondary', flexShrink: 0 }} />
-                            }
-                            highlighted={false}
-                            leading={ <Avatar src={offer.avatar}>{offer.name}</Avatar> }
-                            state="default"
-                            subtitle={
-                                <Stack
-                                    component="span"
-                                    direction="row"
-                                    spacing={0.75}
-                                    sx={{
-                                        alignItems: 'center',
-                                        display: 'inline-flex',
-                                        maxWidth: '100%',
-                                    }}>
-                                    <TeamDot
-                                        colour={offer.teamColourLight}
-                                        colourDark={offer.teamColourDark}
-                                        size={6} />
-                                    <Box
-                                        component="span"
-                                        sx={{
-                                            overflow: 'hidden',
-                                            textOverflow: 'ellipsis',
-                                            whiteSpace: 'nowrap',
-                                        }}>
-                                        {offer.teamName} · {offer.shiftName} ·{' '}
-                                        {offer.shiftTimeLabel}
-                                    </Box>
-                                </Stack>
-                            }
-                            title={offer.name}
-                            trailing="Review" />
-                    </OfferRowButton>
+                        }}
+                        showTeam
+                        subtitle={`${offer.shiftName} · ${offer.shiftTimeLabel}`}
+                        teamColourDark={offer.teamColourDark}
+                        teamColourLight={offer.teamColourLight}
+                        teamName={offer.teamName}
+                        trailing="Review" />
                 )) }
             </OverviewExpandableCard>
 
@@ -210,7 +175,14 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                     phoneNumber={selectedOffer.phoneNumber} /> }
                         </Stack>
 
-                        <ShiftSummaryTile spacing={0.25}>
+                        <Stack
+                            spacing={0.25}
+                            sx={{
+                                bgcolor: 'm3.sheet',
+                                borderRadius: `${kIconBadgeSmBorderRadiusPx}px`,
+                                px: 1.5,
+                                py: 1.25,
+                            }}>
                             <Typography variant="subtitle2">
                                 {selectedOffer.shiftName}
                             </Typography>
@@ -218,7 +190,7 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
                                 {selectedOffer.shiftTimeLabel} · Requested{' '}
                                 {formatShortRelativeTime(selectedOffer.offerRequestedMs, nowMs)}
                             </Typography>
-                        </ShiftSummaryTile>
+                        </Stack>
 
                         <Typography color="textSecondary" variant="body2">
                             Approving opens this shift for teammates to claim. Declining keeps it
@@ -235,25 +207,3 @@ export function OverviewShiftOffersCard(props: OverviewShiftOffersCardProps) {
         </>
     );
 }
-
-const OfferRowButton = styled(ButtonBase)(({ theme }) => ({
-    alignItems: 'center',
-    color: 'inherit',
-    display: 'flex',
-    gap: theme.spacing(1.5),
-    padding: theme.spacing(1.25, 1.5),
-    textAlign: 'left',
-    transition: theme.transitions.create('background-color', {
-        duration: theme.transitions.duration.shorter,
-    }),
-    width: '100%',
-    '&:hover': {
-        backgroundColor: (theme.vars || theme).palette.action.hover,
-    },
-}));
-
-const ShiftSummaryTile = styled(Stack)(({ theme }) => ({
-    backgroundColor: (theme.vars || theme).palette.m3.sheet,
-    borderRadius: kIconBadgeSmBorderRadiusPx,
-    padding: theme.spacing(1.25, 1.5),
-}));

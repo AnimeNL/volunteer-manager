@@ -26,16 +26,11 @@ import { useScheduleToast } from '../components/ScheduleToastProvider';
 import { type DismissibleOverviewActionTileId, dismissOverviewActionTile,
     restoreOverviewActionTile } from './OverviewActions';
 
-/**
- * Identifier of an actionable tile on the schedule overview page.
- */
+/** Identifier of an actionable tile on the schedule overview page. */
 export type OverviewTileId =
     'duty-book' | 'events' | 'feedback' | 'hotel' | 'knowledge' | 'scanner' | 'schedule' |
     'ticket';
 
-/**
- * Static metadata describing each actionable overview tile.
- */
 interface OverviewTileMetadata {
     accent: TileAccentKey;
     activeIcon?: typeof SvgIcon;
@@ -44,102 +39,37 @@ interface OverviewTileMetadata {
     segment: string;
 }
 
-/**
- * Registry of overview tile definitions indexed by tile ID. Each tile keeps a stable analogous
- * colour identity regardless of layout slot.
- */
 const kOverviewTiles: Record<OverviewTileId, OverviewTileMetadata> = {
-    'duty-book': {
-        accent: 'tileAccentD',
-        activeIcon: BookIcon,
-        icon: BookOutlinedIcon,
-        label: 'Duty book',
-        segment: '/duty-book',
-    },
-    events: {
-        accent: 'tileAccentB',
-        icon: EventNoteOutlinedIcon,
-        label: 'Events',
-        segment: '/areas',
-    },
-    feedback: {
-        accent: 'tileAccentE',
-        icon: FeedbackOutlinedIcon,
-        label: 'Feedback',
-        segment: '/feedback',
-    },
-    hotel: {
-        accent: 'secondary',
-        icon: HotelOutlinedIcon,
-        label: 'Hotel',
-        segment: '/hotel',
-    },
-    knowledge: {
-        accent: 'tileAccentA',
-        icon: InfoOutlinedIcon,
-        label: 'FAQ',
-        segment: '/knowledge',
-    },
-    scanner: {
-        accent: 'tileAccentC',
-        icon: QrCodeScannerIcon,
-        label: 'Scanner',
-        segment: '/scanner',
-    },
-    schedule: {
-        accent: 'tileAccentF',
-        icon: AccessTimeIcon,
-        label: 'Schedule',
-        segment: '/schedule',
-    },
-    ticket: {
-        accent: 'secondary',
-        icon: ConfirmationNumberOutlinedIcon,
-        label: 'Ticket',
-        segment: '/ticket',
-    },
+    'duty-book': { accent: 'tileAccentD', activeIcon: BookIcon, icon: BookOutlinedIcon,
+        label: 'Duty book', segment: '/duty-book' },
+    events: { accent: 'tileAccentB', icon: EventNoteOutlinedIcon, label: 'Events',
+        segment: '/areas' },
+    feedback: { accent: 'tileAccentE', icon: FeedbackOutlinedIcon, label: 'Feedback',
+        segment: '/feedback' },
+    hotel: { accent: 'secondary', icon: HotelOutlinedIcon, label: 'Hotel', segment: '/hotel' },
+    knowledge: { accent: 'tileAccentA', icon: InfoOutlinedIcon, label: 'FAQ',
+        segment: '/knowledge' },
+    scanner: { accent: 'tileAccentC', icon: QrCodeScannerIcon, label: 'Scanner',
+        segment: '/scanner' },
+    schedule: { accent: 'tileAccentF', icon: AccessTimeIcon, label: 'Schedule',
+        segment: '/schedule' },
+    ticket: { accent: 'secondary', icon: ConfirmationNumberOutlinedIcon, label: 'Ticket',
+        segment: '/ticket' },
 };
 
-/**
- * Returns whether the given `tileId` can be dismissed by the volunteer.
- */
 function isDismissibleTile(tileId: OverviewTileId): tileId is DismissibleOverviewActionTileId {
     return tileId === 'hotel' || tileId === 'ticket';
 }
 
-/**
- * Props accepted by the `<OverviewTiles>` component.
- */
 interface OverviewTilesProps {
-    /**
-     * Renders supporting tiles in a compact horizontal layout for secondary resource rows.
-     */
     compact?: boolean;
-
-    /**
-     * Optional recency subtitle shown on the Duty book tile when unread entries exist.
-     */
     dutyBookSubtitle?: string;
-
-    /**
-     * Number of unread Duty book entries for the volunteer; values above 0 activate the tile badge.
-     */
     dutyBookUnread?: number;
-
-    /**
-     * Slug of the active event used to build schedule destination URLs.
-     */
     eventSlug: string;
-
-    /**
-     * Ordered list of action tile IDs to display.
-     */
     tiles: OverviewTileId[];
 }
 
-/**
- * Renders the Bento grid of CTA tiles on the schedule overview page.
- */
+/** Renders the Bento grid of CTA tiles on the schedule overview page. */
 export function OverviewTiles(props: OverviewTilesProps) {
     const { compact, dutyBookSubtitle, dutyBookUnread, eventSlug, tiles } = props;
     const router = useRouter();
@@ -154,65 +84,51 @@ export function OverviewTiles(props: OverviewTilesProps) {
     if (!visibleTiles.length)
         return null;
 
-    function restoreTile(tileId: DismissibleOverviewActionTileId) {
+    function updateDismissed(tileId: DismissibleOverviewActionTileId, hidden: boolean) {
         setDismissed(current => {
             const next = new Set(current);
-            next.delete(tileId);
+            if (hidden)
+                next.add(tileId);
+            else
+                next.delete(tileId);
             return next;
         });
     }
 
-    function handleDismiss(tileId: DismissibleOverviewActionTileId) {
+    function mutateTile(tileId: DismissibleOverviewActionTileId, hidden: boolean) {
         if (inFlightRef.current.has(tileId))
             return;
 
         const toastKey = `overview-tile-${tileId}`;
         inFlightRef.current.add(tileId);
-        setDismissed(current => new Set(current).add(tileId));
-        showToast({
-            action: {
-                label: 'Undo',
-                onClick: () => handleUndo(tileId),
-            },
-            durationMs: 6000,
-            key: toastKey,
-            message: `${kOverviewTiles[tileId].label} tile hidden · Still in your account menu`,
-        });
+        updateDismissed(tileId, hidden);
+        if (hidden) {
+            showToast({
+                action: { label: 'Undo', onClick: () => mutateTile(tileId, /* hidden= */ false) },
+                durationMs: 6000,
+                key: toastKey,
+                message: `${kOverviewTiles[tileId].label} tile hidden · ` +
+                    'Still in your account menu',
+            });
+        }
 
-        startTransition(async () => {
-            try {
-                const response = await dismissOverviewActionTile(tileId);
-                if (response.success) {
-                    router.refresh();
-                } else {
-                    restoreTile(tileId);
-                    dismissToast(toastKey);
-                }
-            } catch {
-                restoreTile(tileId);
+        const revert = () => {
+            updateDismissed(tileId, !hidden);
+            if (hidden)
                 dismissToast(toastKey);
-            } finally {
-                inFlightRef.current.delete(tileId);
-            }
-        });
-    }
-
-    function handleUndo(tileId: DismissibleOverviewActionTileId) {
-        if (inFlightRef.current.has(tileId))
-            return;
-
-        inFlightRef.current.add(tileId);
-        restoreTile(tileId);
+        };
 
         startTransition(async () => {
             try {
-                const response = await restoreOverviewActionTile(tileId);
+                const response = hidden
+                    ? await dismissOverviewActionTile(tileId)
+                    : await restoreOverviewActionTile(tileId);
                 if (response.success)
                     router.refresh();
                 else
-                    setDismissed(current => new Set(current).add(tileId));
+                    revert();
             } catch {
-                setDismissed(current => new Set(current).add(tileId));
+                revert();
             } finally {
                 inFlightRef.current.delete(tileId);
             }
@@ -234,18 +150,12 @@ export function OverviewTiles(props: OverviewTilesProps) {
                             accent={tile.accent}
                             badge={isDutyBookActive ? dutyBookUnread : undefined}
                             href={getSchedulePath(eventSlug, tile.segment)}
-                            icon={
-                                isDutyBookActive && tile.activeIcon
-                                    ? tile.activeIcon
-                                    : tile.icon
-                            }
+                            icon={isDutyBookActive && tile.activeIcon ? tile.activeIcon : tile.icon}
                             label={tile.label}
                             layout={compact ? 'compact' : 'action'}
-                            onDismiss={
-                                isDismissibleTile(tileId)
-                                    ? () => handleDismiss(tileId)
-                                    : undefined
-                            }
+                            onDismiss={isDismissibleTile(tileId)
+                                ? () => mutateTile(tileId, /* hidden= */ true)
+                                : undefined}
                             subtitle={isDutyBookActive ? dutyBookSubtitle : undefined} />
                     </Grid>
                 );

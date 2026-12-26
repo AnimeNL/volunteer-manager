@@ -8,23 +8,9 @@ import { BannerHeading, BannerSubtitle } from '../components/EventBannerChrome';
 import { OverviewBanner } from './OverviewBanner';
 import { pluralize } from '../lib/format';
 
-/**
- * Props accepted by the `<OverviewCompletedCard>` component.
- */
 interface OverviewCompletedCardProps {
-    /**
-     * Short display name of the active event (e.g. "AnimeCon 2026").
-     */
     eventName: string;
-
-    /**
-     * Signed-in volunteer's first name used to personalise the headline.
-     */
     firstName?: string;
-
-    /**
-     * Completed shift count and total duration for the signed-in volunteer.
-     */
     summary: OverviewCompletedSummary;
 }
 
