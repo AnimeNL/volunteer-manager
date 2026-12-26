@@ -17,7 +17,7 @@ function buildTestContext(params?: {
         id: number;
         shiftId: number;
         startMs: number;
-        userId: number;
+        userId?: number;
     }[];
     currentTime?: string;
     endTime?: string;
@@ -205,6 +205,29 @@ describe('OpenShiftSelector', () => {
                 day: 'Sunday',
                 slots: [ { period: 'Morning', time: '08:00–09:00' } ],
             },
+        ]);
+    });
+
+    it('skips auto-generated backup slots overlapping open backup shifts', () => {
+        const data = new OpenShiftSelector(buildTestContext({
+            assignments: [
+                // Unassigned open backup shift at 10:00–11:00
+                { id: 1, shiftId: 100, userId: undefined, available: true,
+                    startMs: kSat('10:00'), endMs: kSat('11:00') },
+                // Teammate-offered open backup shift at 12:00–13:00
+                { id: 2, shiftId: 100, userId: 11, available: true,
+                    startMs: kSat('12:00'), endMs: kSat('13:00') },
+                // Viewer's own offered backup shift at 13:00–14:00 (already clashes with viewer)
+                { id: 3, shiftId: 100, userId: 10, available: true,
+                    startMs: kSat('13:00'), endMs: kSat('14:00') },
+            ],
+        })).selectBackupOffers({ dailyLimit: 2 });
+
+        const slots = data?.teams[0].dayGroups[0].slots ?? [];
+        expect(slots.map(slot => slot.timeLabel)).toEqual([
+            '09:00–10:00',
+            '11:00–12:00',
+            '14:00–15:00',
         ]);
     });
 });

@@ -428,6 +428,12 @@ export class OpenShiftSelector {
         const coverage = slotCount > 0
             ? this.#buildHourlyCoverage(eventState, team.id, firstStartMs, slotCount)
             : undefined;
+        const openBackupShifts = eventState.shifts.getOpenShifts({
+            afterMs: nowMs,
+            teamIds: new Set([ team.id ]),
+        }).filter(openShift =>
+            openShift.userId !== this.#context.user.id &&
+            eventState.shifts.getShift(openShift.shiftId)?.isBackup);
         const cappedDays = new Map<string, string>();
         const candidates: CandidateSlot[] = [];
 
@@ -455,6 +461,9 @@ export class OpenShiftSelector {
 
             const coverageCount = coverage![idx];
             if (coverageCount >= kBackupCoverageTarget)
+                continue;
+
+            if (openBackupShifts.some(open => open.startMs < endMs && open.endMs > startMs))
                 continue;
 
             sawUncappedUnderTarget = true;
