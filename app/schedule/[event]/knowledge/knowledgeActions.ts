@@ -11,10 +11,10 @@ import { getSchedulePath } from '../lib/navigationTypes';
 import { isSafeLinkHref } from '@components/Markdown/isSafeLinkHref';
 
 type KnowledgeActionType =
-    'email' | 'info' | 'link' | 'location' | 'map' | 'phone' | 'schedule' | 'ticket';
+    'email' | 'info' | 'link' | 'location' | 'map' | 'phone' | 'schedule' | 'ticket' | 'whatsapp';
 
 const kKnowledgeActionTypes = new Set<KnowledgeActionType>([
-    'email', 'info', 'link', 'location', 'map', 'phone', 'schedule', 'ticket',
+    'email', 'info', 'link', 'location', 'map', 'phone', 'schedule', 'ticket', 'whatsapp',
 ]);
 
 /**

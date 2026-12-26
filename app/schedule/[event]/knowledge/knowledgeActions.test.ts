@@ -72,6 +72,7 @@ describe('extractKnowledgeActions', () => {
             '::button[Ticket]{type="ticket" url="./ticket"}',
             '::button[Schedule]{type="schedule" url="./schedule"}',
             '::button[Info]{type="info" url="./hotel"}',
+            '::button[Crew chat]{type="whatsapp" url="https://chat.whatsapp.com/example"}',
             '::button[Availability]{type="schedule" url="/registration/{event}/application/availability"}',
             '::button[Custom]{type="unknown" url="https://animecon.nl" subtitle="Official site"}',
         ].join('\n');
@@ -113,6 +114,13 @@ describe('extractKnowledgeActions', () => {
                 subtitle: 'Your hotel room',
                 type: 'info',
                 url: './hotel',
+            },
+            {
+                external: true,
+                label: 'Crew chat',
+                subtitle: 'chat.whatsapp.com',
+                type: 'whatsapp',
+                url: 'https://chat.whatsapp.com/example',
             },
             {
                 external: false,

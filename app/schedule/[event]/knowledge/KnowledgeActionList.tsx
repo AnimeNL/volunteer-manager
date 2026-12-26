@@ -20,6 +20,7 @@ import OpenInNewOutlinedIcon from '@mui/icons-material/OpenInNewOutlined';
 import PhoneOutlinedIcon from '@mui/icons-material/PhoneOutlined';
 import Stack from '@mui/material/Stack';
 import Typography from '@mui/material/Typography';
+import WhatsAppIcon from '@mui/icons-material/WhatsApp';
 import { styled } from '@mui/material/styles';
 
 import type { KnowledgeAction } from './knowledgeActions';
@@ -42,6 +43,8 @@ function renderActionIcon(type: KnowledgeAction['type']): React.ReactNode {
             return <CalendarTodayOutlinedIcon fontSize="small" />;
         case 'ticket':
             return <ConfirmationNumberOutlinedIcon fontSize="small" />;
+        case 'whatsapp':
+            return <WhatsAppIcon fontSize="small" />;
         case 'link':
             return <LinkOutlinedIcon fontSize="small" />;
     }
