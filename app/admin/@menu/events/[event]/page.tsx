@@ -149,7 +149,6 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     flagEnableDutyBook: teamsJoin.teamFlagEnableDutyBook.equals(true),
                     flagEnableScheduling: teamsJoin.teamFlagEnableScheduling.equals(true),
                     flagManagesContent: teamsJoin.teamFlagManagesContent.equals(true),
-                    flagManagesFaq: teamsJoin.teamFlagManagesFaq.equals(true),
                     flagManagesFirstAid: teamsJoin.teamFlagManagesFirstAid.equals(true),
                     flagManagesSecurity: teamsJoin.teamFlagManagesSecurity.equals(true),
                 },
@@ -211,6 +210,16 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
             },
             url: `/admin/events/${event.slug}/hotels/assignments`,
             urlPrefix: `/admin/events/${event.slug}/hotels`,
+        },
+        {
+            Icon: LibraryBooksOutlinedIcon,
+            condition: event.flags.enableKnowledgeBase,
+            label: 'Knowledge base',
+            permission: {
+                permission: 'event.knowledge',
+                scope: eventScope,
+            },
+            url: `/admin/events/${event.slug}/knowledge`,
         },
         {
             Icon: EventNoteIcon,
@@ -323,12 +332,6 @@ export default async function EventMenu(props: PageProps<'/admin/events/[event]'
                     },
                     url: `/admin/events/${event.slug}/${team.slug}/first-aid`,
                     condition: team.flagManagesFirstAid,
-                },
-                {
-                    Icon: LibraryBooksOutlinedIcon,
-                    label: 'Knowledge base',
-                    url: `/admin/events/${event.slug}/${team.slug}/knowledge`,
-                    condition: team.flagManagesFaq,
                 },
                 {
                     Icon: RepeatIcon,

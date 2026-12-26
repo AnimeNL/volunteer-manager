@@ -7,16 +7,16 @@ import CategoryIcon from '@mui/icons-material/Category';
 import QuizOutlinedIcon from '@mui/icons-material/QuizOutlined';
 
 import { SectionTabContext } from '@app/admin/components/SectionTabContext';
-import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthenticationWithEvent } from '@lib/auth';
 
 /**
  * Configures the tabs to navigate between questions and categories.
  */
 export default async function KnowledgeLayout(
-    props: LayoutProps<'/admin/events/[event]/[team]/knowledge'>)
+    props: LayoutProps<'/admin/events/[event]/knowledge'>)
 {
-    const { access, event, team } = await requireAuthenticationWithEventAndTeam(props);
-    if (!team.flags.managesKnowledgeBase)
+    const { access, event } = await requireAuthenticationWithEvent(props, 'event.knowledge');
+    if (!event.flags.enableKnowledgeBase)
         notFound();
 
     return (
@@ -24,19 +24,13 @@ export default async function KnowledgeLayout(
             {
                 Icon: QuizOutlinedIcon,
                 label: 'Questions',
-                url: `/admin/events/${event.slug}/${team.slug}/knowledge`,
+                url: `/admin/events/${event.slug}/knowledge`,
                 urlMatchMode: 'strict',
             },
             {
                 Icon: CategoryIcon,
                 label: 'Categories',
-                permission: {
-                    permission: 'event.knowledge',
-                    scope: {
-                        event: event.slug,
-                    },
-                },
-                url: `/admin/events/${event.slug}/${team.slug}/knowledge/categories`,
+                url: `/admin/events/${event.slug}/knowledge/categories`,
                 urlMatchMode: 'strict',
             },
         ]}>

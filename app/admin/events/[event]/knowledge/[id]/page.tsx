@@ -11,7 +11,7 @@ import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createKnowledgeBaseScope } from '@lib/ContentScope';
 import { parseIdParam } from '@app/admin/lib/parseIdParam';
-import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tContent, tContentCategories } from '@lib/database';
 
 import { fetchContent, updateContent } from '@app/admin/system/content/ContentActions';
@@ -21,10 +21,10 @@ import { fetchContent, updateContent } from '@app/admin/system/content/ContentAc
  * question and the answer to the question. A rich text editing component is made available.
  */
 export default async function EventFaqEntryPage(
-    props: PageProps<'/admin/events/[event]/[team]/knowledge/[id]'>)
+    props: PageProps<'/admin/events/[event]/knowledge/[id]'>)
 {
-    const { event, team } = await requireAuthenticationWithEventAndTeam(props);
-    if (!team.flags.managesKnowledgeBase)
+    const { event } = await requireAuthenticationWithEvent(props, 'event.knowledge');
+    if (!event.flags.enableKnowledgeBase)
         notFound();
 
     const params = await props.params;
@@ -67,10 +67,9 @@ export default async function EventFaqEntryPage(
             <Section icon={ <InfoOutlinedIcon color="primary" /> } title={content.title}
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
-                         { label: team.title, href: `/admin/events/${event.slug}/${team.slug}` },
                          {
                              label: 'Knowledge base',
-                             href: `/admin/events/${event.slug}/${team.slug}/knowledge`,
+                             href: `/admin/events/${event.slug}/knowledge`,
                          },
                          { label: content.title },
                      ]}>
@@ -86,4 +85,4 @@ export default async function EventFaqEntryPage(
 }
 
 export const generateMetadata = createGenerateMetadataFn(
-    { content: 'id' }, 'Knowledge base', { team: 'team' }, { event: 'event' });
+    { content: 'id' }, 'Knowledge base', { event: 'event' });

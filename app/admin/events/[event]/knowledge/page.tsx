@@ -12,7 +12,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { createKnowledgeBaseScope } from '@lib/ContentScope';
-import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tContentCategories } from '@lib/database';
 
 import { createContent } from '@app/admin/system/content/ContentActions';
@@ -22,11 +22,11 @@ import { createContent } from '@app/admin/system/content/ContentActions';
  * is made available through the Volunteer Portal for all volunteers to be able to conveniently
  * answer any questions that they may receive from Staff, visitors and guests alike.
  */
-export default async function EventTeamKnowledgePage(
-    props: PageProps<'/admin/events/[event]/[team]/knowledge'>)
+export default async function EventKnowledgePage(
+    props: PageProps<'/admin/events/[event]/knowledge'>)
 {
-    const { event, team } = await requireAuthenticationWithEventAndTeam(props);
-    if (!team.flags.managesKnowledgeBase)
+    const { event } = await requireAuthenticationWithEvent(props, 'event.knowledge');
+    if (!event.flags.enableKnowledgeBase)
         notFound();
 
     const categories = await db.selectFrom(tContentCategories)
@@ -48,7 +48,6 @@ export default async function EventTeamKnowledgePage(
             <Section icon={ <InfoOutlinedIcon color="primary" /> } title="Knowledge base"
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
-                         { label: team.title, href: `/admin/events/${event.slug}/${team.slug}` },
                          { label: 'Knowledge base' },
                      ]}>
                 <SectionIntroduction>
@@ -73,4 +72,4 @@ export default async function EventTeamKnowledgePage(
 }
 
 export const generateMetadata =
-    createGenerateMetadataFn('Knowledge base', { team: 'team' }, { event: 'event' });
+    createGenerateMetadataFn('Knowledge base', { event: 'event' });

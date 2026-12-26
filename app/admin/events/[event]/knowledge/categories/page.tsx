@@ -13,7 +13,7 @@ import { Section } from '@app/admin/components/Section';
 import { SectionIntroduction } from '@app/admin/components/SectionIntroduction';
 import { createGenerateMetadataFn } from '@app/admin/lib/generatePageMetadata';
 import { knowledgeCategoriesDataSource } from './KnowledgeCategoriesDataSource';
-import { requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tEventsTeams, tRoles, tTeams, tTeamsRoles } from '@lib/database';
 
 import { kKnowledgeBaseIconTable } from '@components/KnowledgeBaseIconTable';
@@ -23,10 +23,10 @@ import { kKnowledgeBaseIconTable } from '@components/KnowledgeBaseIconTable';
  * associated with, and allows managing them.
  */
 export default async function KnowledgeCategoriesPage(
-    props: PageProps<'/admin/events/[event]/[team]/knowledge/categories'>)
+    props: PageProps<'/admin/events/[event]/knowledge/categories'>)
 {
-    const { event, team } = await requireAuthenticationWithEventAndTeam(props, 'event.knowledge');
-    if (!team.flags.managesKnowledgeBase)
+    const { event } = await requireAuthenticationWithEvent(props, 'event.knowledge');
+    if (!event.flags.enableKnowledgeBase)
         notFound();
 
     const availableRoles = await db.selectFrom(tEventsTeams)
@@ -127,10 +127,9 @@ export default async function KnowledgeCategoriesPage(
             <Section icon={ <CategoryIcon color="primary" /> } title="Categories"
                      breadcrumbs={[
                          { label: event.shortName, href: `/admin/events/${event.slug}` },
-                         { label: team.title, href: `/admin/events/${event.slug}/${team.slug}` },
                          {
                              label: 'Knowledge base',
-                             href: `/admin/events/${event.slug}/${team.slug}/knowledge`,
+                             href: `/admin/events/${event.slug}/knowledge`,
                          },
                          { label: 'Categories' },
                      ]}>
@@ -141,7 +140,7 @@ export default async function KnowledgeCategoriesPage(
             </Section>
             <Section noHeader tabs>
                 <DataTable columns={columns} source={knowledgeCategoriesDataSource}
-                           context={{ event: event.slug, team: team.slug }}
+                           context={{ event: event.slug }}
                            defaultSort={{ field: 'order', sort: 'asc' }}
                            pageSize={100} disableFooter subject="category"
                            listViewProps={{
@@ -155,4 +154,4 @@ export default async function KnowledgeCategoriesPage(
 }
 
 export const generateMetadata =
-    createGenerateMetadataFn('Knowledge base', { team: 'team' }, { event: 'event' });
+    createGenerateMetadataFn('Categories', 'Knowledge base', { event: 'event' });

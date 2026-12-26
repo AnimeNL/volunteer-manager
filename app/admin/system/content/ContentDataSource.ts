@@ -1,6 +1,7 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
+import { forbidden } from 'next/navigation';
 import { z } from 'zod/v4';
 
 import type { AuthenticationContext, User } from '@lib/auth';
@@ -10,7 +11,8 @@ import type { ExtractRowModel } from '@app/admin/components/DataTable/server';
 import { LogBuilder } from '@lib/log';
 import { createDataSource, withContext, withRowModel } from '@app/admin/components/DataTable/server';
 import { invalidateCache } from '@lib/cache';
-import { requireAuthentication, requireAuthenticationWithEventAndTeam } from '@lib/auth';
+import { requireAuthentication, requireAuthenticationWithEvent,
+    requireAuthenticationWithEventAndTeam } from '@lib/auth';
 import db, { tContent, tContentCategories, tEvents, tTeams, tUsers } from '@lib/database';
 
 import { kContentType } from '@lib/database';
@@ -23,6 +25,11 @@ export async function authorizeContentScope(
 {
     if (scope.eventId === 0) {
         await requireAuthentication(authenticationContext, 'system.content');
+    } else if (scope.type === kContentType.FAQ) {
+        const { event } = await requireAuthenticationWithEvent(
+            authenticationContext, scope.eventId, 'event.knowledge');
+        if (!event.flags.enableKnowledgeBase)
+            forbidden();
     } else {
         await requireAuthenticationWithEventAndTeam(
             authenticationContext, scope.eventId, scope.teamId);

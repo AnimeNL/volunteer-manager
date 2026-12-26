@@ -3,7 +3,6 @@
 
 import GroupsIcon from '@mui/icons-material/Groups';
 import LanguageIcon from '@mui/icons-material/Language';
-import LibraryBooksOutlinedIcon from '@mui/icons-material/LibraryBooksOutlined';
 import LocalHospitalIcon from '@mui/icons-material/LocalHospital';
 import NewReleasesOutlinedIcon from '@mui/icons-material/NewReleasesOutlined';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
@@ -51,14 +50,6 @@ export default async function EventTeamPage(props: PageProps<'/admin/events/[eve
             Icon: LocalHospitalIcon,
             href: `/admin/events/${event.slug}/${team.slug}/first-aid`,
             label: 'First aid',
-        });
-    }
-
-    if (team.flags.managesKnowledgeBase) {
-        tiles.push({
-            Icon: LibraryBooksOutlinedIcon,
-            href: `/admin/events/${event.slug}/${team.slug}/knowledge`,
-            label: 'Knowledge base',
         });
     }
 

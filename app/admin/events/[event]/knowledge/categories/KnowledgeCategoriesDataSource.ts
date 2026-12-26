@@ -12,7 +12,7 @@ import { requireAuthenticationWithEvent } from '@lib/auth';
 import db, { tContent, tContentCategories } from '@lib/database';
 
 import { kContentType } from '@lib/database';
-import { kEventTransformer, kTeamTransformer } from '@app/admin/components/DataTable/server';
+import { kEventTransformer } from '@app/admin/components/DataTable/server';
 
 /**
  * Data source used to populate and manage the knowledge base categories table.
@@ -22,11 +22,6 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
      * Event for which the categories are being obtained.
      */
     event: kEventTransformer,
-
-    /**
-     * Team through which the categories are being managed.
-     */
-    team: kTeamTransformer,
 
 }), withRowModel({
     /**
@@ -69,7 +64,7 @@ export const knowledgeCategoriesDataSource = createDataSource('admin/event/faq-c
         await requireAuthenticationWithEvent(
             props.authenticationContext, context.event.slug, 'event.knowledge');
 
-        if (!context.team.flags.managesKnowledgeBase)
+        if (!context.event.flags.enableKnowledgeBase)
             forbidden();
     },
 
