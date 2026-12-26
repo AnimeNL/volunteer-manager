@@ -197,6 +197,10 @@ export function VolunteerShiftSwapBanner(props: {
                 ),
                 title: 'Cancel swap invite?',
             }}
+            cancelToast={{
+                key: `shift-swap-${pendingSwap.swapId}`,
+                message: 'Swap invite cancelled',
+            }}
             description={`Trading for ${pendingSwap.targetShiftLabel}. Until they accept, this ` +
                 'shift is still yours.'}
             heading={`Swap invite pending with ${pendingSwap.targetName}`}

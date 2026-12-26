@@ -44,6 +44,10 @@ export function ShiftSwapRequesterActions(props: ShiftSwapRequesterActionsProps)
                     iconTone="error"
                     label="Cancel invite"
                     size="medium"
+                    successToast={{
+                        key: `shift-swap-${swapId}`,
+                        message: 'Swap invite cancelled',
+                    }}
                     title="Cancel swap invite?"
                     variant="text">
                     <Typography color="textSecondary" variant="body2">
