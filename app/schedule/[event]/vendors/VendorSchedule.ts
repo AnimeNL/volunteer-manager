@@ -13,6 +13,7 @@ import db, { tVendors, tVendorsSchedule } from '@lib/database';
  * Serialisable representation of a scheduled vendor team member for calendar display.
  */
 export interface VendorScheduleMember {
+    firstName: string;
     id: number;
     name: string;
 }
@@ -163,14 +164,18 @@ export class VendorSchedule {
         if (!teamShifts.length)
             return { shifts: [], vendors: [] };
 
-        const vendorsById = new Map<number, string>();
+        const vendorsById = new Map<number, { firstName: string; name: string }>();
         for (const shift of teamShifts) {
-            if (!vendorsById.has(shift.vendorId))
-                vendorsById.set(shift.vendorId, `${shift.firstName} ${shift.lastName}`.trim());
+            if (!vendorsById.has(shift.vendorId)) {
+                vendorsById.set(shift.vendorId, {
+                    firstName: shift.firstName,
+                    name: `${shift.firstName} ${shift.lastName}`.trim(),
+                });
+            }
         }
 
         const vendors: VendorScheduleMember[] = [ ...vendorsById.entries() ]
-            .map(([ id, name ]) => ({ id, name }))
+            .map(([ id, member ]) => ({ firstName: member.firstName, id, name: member.name }))
             .sort((lhs, rhs) => lhs.name.localeCompare(rhs.name));
 
         const sortedShifts = [ ...teamShifts ].sort((lhs, rhs) =>
