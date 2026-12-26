@@ -182,6 +182,10 @@ export function VolunteerShiftOfferBanner(props: {
                 ),
                 title: 'Cancel shift offer?',
             }}
+            cancelToast={{
+                key: `shift-offer-${assignmentId}`,
+                message: 'Shift offer cancelled',
+            }}
             description={isPending
                 ? 'A lead will reach out soon. You’re still expected to work this shift until ' +
                     'it’s reassigned.'
