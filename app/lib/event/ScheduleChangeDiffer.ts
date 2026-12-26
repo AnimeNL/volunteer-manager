@@ -80,6 +80,11 @@ const kRelevantMutations = new Set<ScheduleMutation>([
     kScheduleMutation.Deleted,
 ]);
 
+const kRelevantMutationsWithSwaps = new Set<ScheduleMutation>([
+    ...kRelevantMutations,
+    kScheduleMutation.Swapped,
+]);
+
 /**
  * Computes net shift changes per volunteer from `tScheduleLogs` and formats succinct messages
  * across e-mail, SMS, and WhatsApp.
@@ -124,8 +129,10 @@ export class ScheduleChangeDiffer {
         watermark: Temporal.ZonedDateTime,
         logs: readonly ScheduleLogEntry[],
         currentByScheduleId: ReadonlyMap<number, CurrentScheduleSnapshot>,
+        options?: { includeSwaps?: boolean },
     ): ScheduleChangeItem[] {
-        const logsByScheduleId = this.#groupCandidateLogs(volunteerId, watermark, logs);
+        const logsByScheduleId = this.#groupCandidateLogs(
+            volunteerId, watermark, logs, !!options?.includeSwaps);
         const items: ScheduleChangeItem[] = [];
 
         for (const [ scheduleId, scheduleLogs ] of logsByScheduleId) {
@@ -244,14 +251,16 @@ export class ScheduleChangeDiffer {
         volunteerId: number,
         watermark: Temporal.ZonedDateTime,
         logs: readonly ScheduleLogEntry[],
+        includeSwaps: boolean,
     ): Map<number, ScheduleLogEntry[]> {
         const grouped = new Map<number, ScheduleLogEntry[]>();
         const watermarkMs = watermark.epochMilliseconds;
+        const relevantMutations = includeSwaps ? kRelevantMutationsWithSwaps : kRelevantMutations;
 
         for (const entry of logs) {
             if (entry.mutationDate.epochMilliseconds <= watermarkMs)
                 continue;
-            if (!kRelevantMutations.has(entry.mutation))
+            if (!relevantMutations.has(entry.mutation))
                 continue;
 
             let list = grouped.get(entry.scheduleId);
@@ -263,11 +272,11 @@ export class ScheduleChangeDiffer {
         }
 
         for (const [ scheduleId, scheduleLogs ] of grouped) {
-            const hasLeadTouchForVolunteer = scheduleLogs.some(entry =>
+            const hasOtherTouchForVolunteer = scheduleLogs.some(entry =>
                 entry.mutationUserId !== volunteerId &&
                 (entry.beforeUserId === volunteerId || entry.afterUserId === volunteerId));
 
-            if (!hasLeadTouchForVolunteer)
+            if (!hasOtherTouchForVolunteer)
                 grouped.delete(scheduleId);
         }
 
@@ -303,6 +312,11 @@ export class ScheduleChangeDiffer {
                 continue;
             }
 
+            if (entry.mutation === kScheduleMutation.Swapped && state !== null) {
+                state.userId = entry.beforeUserId;
+                continue;
+            }
+
             if (entry.mutation === kScheduleMutation.Updated && state !== null) {
                 if (entry.beforeTimeStart && entry.afterTimeStart)
                     state.start = entry.beforeTimeStart;
@@ -335,7 +349,7 @@ export class ScheduleChangeDiffer {
             return undefined;
 
         if (!hadBefore && hasAfter && afterState) {
-            const range = this.#formatRange(afterState.start, afterState.end);
+            const range = this.formatRange(afterState.start, afterState.end);
             return {
                 scheduleId,
                 kind: 'added',
@@ -348,7 +362,7 @@ export class ScheduleChangeDiffer {
         }
 
         if (hadBefore && !hasAfter && beforeState) {
-            const range = this.#formatRange(beforeState.start, beforeState.end);
+            const range = this.formatRange(beforeState.start, beforeState.end);
             return {
                 scheduleId,
                 kind: 'removed',
@@ -372,8 +386,8 @@ export class ScheduleChangeDiffer {
         if (sameShift && sameStart && sameEnd)
             return undefined;
 
-        const afterRange = this.#formatRange(afterState.start, afterState.end);
-        const beforeRange = this.#formatRange(beforeState.start, beforeState.end);
+        const afterRange = this.formatRange(afterState.start, afterState.end);
+        const beforeRange = this.formatRange(beforeState.start, beforeState.end);
 
         if (!sameShift) {
             return {
@@ -403,7 +417,15 @@ export class ScheduleChangeDiffer {
         };
     }
 
-    #formatRange(start: Temporal.ZonedDateTime, end: Temporal.ZonedDateTime): string {
+    /**
+     * Formats a shift time range in the event's timezone, omitting the end day when both instants
+     * fall on the same local date.
+     */
+    formatRange(
+        start: Temporal.ZonedDateTime,
+        end: Temporal.ZonedDateTime,
+        separator = '-',
+    ): string {
         const localStart = start.withTimeZone(this.#timeZone);
         const localEnd = end.withTimeZone(this.#timeZone);
         const sameDay = Temporal.PlainDate.compare(
@@ -411,6 +433,6 @@ export class ScheduleChangeDiffer {
 
         const startText = formatDate(localStart, 'ddd HH:mm');
         const endText = formatDate(localEnd, sameDay ? 'HH:mm' : 'ddd HH:mm');
-        return `${startText}-${endText}`;
+        return `${startText}${separator}${endText}`;
     }
 }

@@ -314,6 +314,67 @@ describe('ScheduleChangeDiffer', () => {
         expect(changes).toHaveLength(0);
     });
 
+    it('surfaces peer-accepted swaps when includeSwaps is enabled and ignores them otherwise', () => {
+        const watermark = differ.eventStartMidnight;
+        const current = new Map<number, CurrentScheduleSnapshot>([
+            [ 60, {
+                scheduleId: 60,
+                userId: 6,
+                shiftId: 100,
+                shiftName: 'Badge Check',
+                start: zdt('2026-06-13T10:00:00+02:00[Europe/Amsterdam]'),
+                end: zdt('2026-06-13T12:00:00+02:00[Europe/Amsterdam]'),
+                deleted: false,
+            } ],
+            [ 61, {
+                scheduleId: 61,
+                userId: 5,
+                shiftId: 101,
+                shiftName: 'Theatre Queue',
+                start: zdt('2026-06-13T14:00:00+02:00[Europe/Amsterdam]'),
+                end: zdt('2026-06-13T16:00:00+02:00[Europe/Amsterdam]'),
+                deleted: false,
+            } ],
+        ]);
+
+        const logs: ScheduleLogEntry[] = [
+            {
+                mutationId: 40,
+                scheduleId: 60,
+                mutation: kScheduleMutation.Swapped,
+                mutationDate: zdt('2026-06-12T16:00:00+02:00[Europe/Amsterdam]'),
+                mutationUserId: 6,
+                beforeUserId: 5,
+                beforeShiftId: 100,
+                beforeShiftName: 'Badge Check',
+                afterUserId: 6,
+            },
+            {
+                mutationId: 41,
+                scheduleId: 61,
+                mutation: kScheduleMutation.Swapped,
+                mutationDate: zdt('2026-06-12T16:00:00+02:00[Europe/Amsterdam]'),
+                mutationUserId: 6,
+                beforeUserId: 6,
+                beforeShiftId: 101,
+                beforeShiftName: 'Theatre Queue',
+                afterUserId: 5,
+            },
+        ];
+
+        expect(differ.computeVolunteerChanges(5, watermark, logs, current)).toHaveLength(0);
+
+        const forRequester = differ.computeVolunteerChanges(
+            5, watermark, logs, current, { includeSwaps: true });
+        expect(forRequester.map(change => `${change.kind}:${change.shiftName}`)).toEqual([
+            'removed:Badge Check',
+            'added:Theatre Queue',
+        ]);
+
+        expect(differ.computeVolunteerChanges(
+            6, watermark, logs, current, { includeSwaps: true })).toHaveLength(0);
+    });
+
     it('formats cross-midnight ranges and channel-specific messages', () => {
         const item = {
             scheduleId: 50,
