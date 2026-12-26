@@ -11,6 +11,7 @@ import type { ServerActionResult } from '@lib/serverAction';
 import { ActionPillButton } from './ActionPillButton';
 import { IconBadge, type IconBadgeTone } from './IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { useScheduleToast } from './ScheduleToastProvider';
 
 /**
  * Props accepted by `<ConfirmActionButton>`.
@@ -26,6 +27,7 @@ interface ConfirmActionButtonProps {
     label: string;
     size?: 'medium' | 'small';
     startIcon?: React.ReactNode;
+    successToast?: { key?: string; message: string };
     title: string;
     variant?: 'contained' | 'pill' | 'text';
 }
@@ -47,11 +49,27 @@ export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmAction
         label,
         size = 'small',
         startIcon,
+        successToast,
         title,
         variant = 'pill',
     } = props;
 
+    const { showToast } = useScheduleToast();
     const [ open, setOpen ] = useState(false);
+
+    async function handleAction(): Promise<ServerActionResult> {
+        const response = await action();
+        if (response.success && successToast) {
+            showToast({
+                durationMs: 2500,
+                key: successToast.key,
+                message: successToast.message,
+                tone: 'success',
+            });
+        }
+
+        return response;
+    }
 
     return (
         <>
@@ -75,7 +93,7 @@ export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmAction
                 </Button> }
 
             <ResponsiveConfirmationDialog
-                action={action}
+                action={handleAction}
                 confirmColor={confirmColor}
                 confirmLabel={confirmLabel}
                 icon={ <IconBadge size="sm" tone={iconTone}>{icon}</IconBadge> }
