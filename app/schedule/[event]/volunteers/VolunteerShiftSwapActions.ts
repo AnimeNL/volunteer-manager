@@ -43,16 +43,6 @@ const kRespondShiftSwapData = z.object({
 type SwapLogType = 'ScheduleShiftSwapAccepted' | 'ScheduleShiftSwapCancelled' |
     'ScheduleShiftSwapDeclined' | 'ScheduleShiftSwapRequested';
 
-function hasInMemoryOverlap(
-    eventState: EventState, userId: number, startMs: number, endMs: number,
-    excludeScheduleId: number): boolean
-{
-    return eventState.shifts.getAssignmentsForVolunteer(userId).some(assignment =>
-        assignment.id !== excludeScheduleId &&
-        assignment.startMs < endMs &&
-        assignment.endMs > startMs);
-}
-
 function recordSwapLog(
     type: SwapLogType,
     initiator: User,
@@ -205,8 +195,10 @@ export async function createShiftSwap(formData: unknown) {
             return { success: false, error: 'Offered shifts cannot be swapped.' };
         }
 
-        if (hasInMemoryOverlap(eventState, user.id, tgt.startMs, tgt.endMs, req.id) ||
-            hasInMemoryOverlap(eventState, tgt.userId, req.startMs, req.endMs, tgt.id))
+        if (ShiftSwapStore.hasOverlappingAssignment(
+            eventState, user.id, tgt.startMs, tgt.endMs, req.id) ||
+            ShiftSwapStore.hasOverlappingAssignment(
+                eventState, tgt.userId, req.startMs, req.endMs, tgt.id))
         {
             return { success: false, error: 'These shifts overlap with an existing shift.' };
         }

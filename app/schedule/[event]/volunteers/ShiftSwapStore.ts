@@ -59,6 +59,11 @@ export interface IncomingShiftSwap {
     requesterShiftName: string;
 
     /**
+     * Formatted day and time range of the shift the requester is offering in return.
+     */
+    requesterShiftTime: string;
+
+    /**
      * Unique database identifier for the swap invite row.
      */
     swapId: number;
@@ -72,6 +77,11 @@ export interface IncomingShiftSwap {
      * Name of the recipient's shift that the requester wants to take.
      */
     targetShiftName: string;
+
+    /**
+     * Formatted day and time range of the recipient's shift that the requester wants to take.
+     */
+    targetShiftTime: string;
 
     /**
      * Start timestamp (epoch milliseconds) of the recipient's shift, used for sorting.
@@ -146,8 +156,26 @@ export class ShiftSwapStore {
     }
 
     /**
+     * Returns whether `userId` has another scheduled assignment overlapping `[startMs, endMs)`,
+     * excluding `excludeScheduleId` (the assignment being given up in the swap).
+     */
+    static hasOverlappingAssignment(
+        eventState: EventState,
+        userId: number,
+        startMs: number,
+        endMs: number,
+        excludeScheduleId: number,
+    ): boolean {
+        return eventState.shifts.getAssignmentsForVolunteer(userId).some(assignment =>
+            assignment.id !== excludeScheduleId &&
+            assignment.startMs < endMs &&
+            assignment.endMs > startMs);
+    }
+
+    /**
      * Returns whether a pending swap is still live in `eventState`: both assignments and shifts
-     * exist, ownership has not changed, and neither shift has started yet.
+     * exist, ownership has not changed, neither shift has started yet, and neither volunteer has
+     * another assignment overlapping the shift they would take.
      */
     isPendingSwapActive(swap: PendingShiftSwapRecord): boolean {
         const req = this.#eventState.shifts.getAssignment(swap.requesterScheduleId);
@@ -167,8 +195,16 @@ export class ShiftSwapStore {
             return false;
         }
 
-        return !!this.#eventState.shifts.getShift(req.shiftId) &&
-            !!this.#eventState.shifts.getShift(tgt.shiftId);
+        if (!this.#eventState.shifts.getShift(req.shiftId) ||
+            !this.#eventState.shifts.getShift(tgt.shiftId))
+        {
+            return false;
+        }
+
+        return !ShiftSwapStore.hasOverlappingAssignment(
+            this.#eventState, swap.requesterUserId, tgt.startMs, tgt.endMs, req.id) &&
+            !ShiftSwapStore.hasOverlappingAssignment(
+                this.#eventState, swap.targetUserId, req.startMs, req.endMs, tgt.id);
     }
 
     /**
@@ -286,14 +322,21 @@ export class ShiftSwapStore {
             if (!reqShift || !tgtShift)
                 continue;
 
+            const formatShiftTime = (startMs: number, endMs: number) => formatTimeRange(
+                toEventTime(startMs, this.#eventState.timeZone),
+                toEventTime(endMs, this.#eventState.timeZone),
+                { includeDay: true });
+
             swaps.push({
                 requesterAvatar: requester.avatar,
                 requesterFirstName: requester.firstName,
                 requesterName: requester.name,
                 requesterShiftName: reqShift.name,
+                requesterShiftTime: formatShiftTime(req.startMs, req.endMs),
                 swapId: row.swapId,
                 swapToken: row.swapToken,
                 targetShiftName: tgtShift.name,
+                targetShiftTime: formatShiftTime(tgt.startMs, tgt.endMs),
                 targetStartMs: tgt.startMs,
                 teamColourDark: team.colourDark,
                 teamColourLight: team.colourLight,
