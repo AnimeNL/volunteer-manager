@@ -149,8 +149,18 @@ export function VolunteerRemindersMenu(props: VolunteerRemindersMenuProps) {
             setOptimisticChannel(nextChannel);
             try {
                 const result = await updateReminderChannel(eventSlug, nextChannel);
-                if (!result.success)
+                if (result.success) {
+                    showToast({
+                        durationMs: 2500,
+                        key: 'volunteer-reminders',
+                        message: nextChannel === 'off'
+                            ? 'Reminders turned off'
+                            : `Reminders set to ${getReminderChannelLabel(nextChannel)}`,
+                        tone: 'success',
+                    });
+                } else {
                     showError(result.error);
+                }
             } catch {
                 showError();
             }
