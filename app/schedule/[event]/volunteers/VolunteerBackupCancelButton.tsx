@@ -43,6 +43,10 @@ export function VolunteerBackupCancelButton(props: VolunteerBackupCancelButtonPr
             iconTone="error"
             label="Cancel"
             startIcon={ <CancelOutlinedIcon fontSize="small" /> }
+            successToast={{
+                key: `backup-cancel-${assignmentId}`,
+                message: 'Backup shift cancelled',
+            }}
             title="Cancel backup shift?">
             <Stack spacing={1.5} useFlexGap>
                 <Typography color="textSecondary" variant="body2">
