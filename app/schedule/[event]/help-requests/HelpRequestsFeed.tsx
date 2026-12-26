@@ -29,6 +29,7 @@ import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { ScheduleSection } from '../components/ScheduleSection';
 import { StatusIcon } from '../components/ScheduleRowPrimitives';
 import { TeamChip } from '../components/ScheduleChips';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 import { useScrollIntoViewOnExpand } from '../lib/useScrollIntoViewOnExpand';
 
 import { kCardBorderRadiusPx } from '../Constants';
@@ -70,6 +71,7 @@ function ActiveHelpRequestCard(props: {
 }) {
     const { eventSlug, highlighted, request } = props;
 
+    const { showToast } = useScheduleToast();
     const [ dialog, setDialog ] = useState<{ mode: 'acknowledge' | 'close'; open: boolean }>({
         mode: request.status === 'pending' ? 'acknowledge' : 'close',
         open: false,
@@ -101,6 +103,31 @@ function ActiveHelpRequestCard(props: {
 
     const dialogTitle = isAcknowledgeDialog ? 'Taking this one?' : 'Resolve help request';
     const submitLabel = isAcknowledgeDialog ? 'On my way!' : 'Resolve';
+
+    async function handleSubmit(data: { reason?: string }) {
+        const response = await updateHelpRequest(
+            isAcknowledgeDialog
+                ? { event: eventSlug, mutation: 'acknowledge', requestId: request.id }
+                : {
+                    event: eventSlug,
+                    mutation: 'close',
+                    reason: data.reason ?? '',
+                    requestId: request.id,
+                });
+
+        if (response.success) {
+            showToast({
+                durationMs: 2500,
+                key: `help-request-${request.id}`,
+                message: isAcknowledgeDialog
+                    ? 'Marked as on the way'
+                    : 'Help request resolved',
+                tone: 'success',
+            });
+        }
+
+        return response;
+    }
 
     return (
         <>
@@ -174,15 +201,7 @@ function ActiveHelpRequestCard(props: {
                 defaultValues={{ reason: '' }}
                 description={dialogDescription}
                 onClose={() => setDialog(current => ({ ...current, open: false }))}
-                onSubmit={data => updateHelpRequest(
-                    isAcknowledgeDialog
-                        ? { event: eventSlug, mutation: 'acknowledge', requestId: request.id }
-                        : {
-                            event: eventSlug,
-                            mutation: 'close',
-                            reason: data.reason ?? '',
-                            requestId: request.id,
-                        })}
+                onSubmit={handleSubmit}
                 open={dialog.open}
                 submitLabel={submitLabel}
                 title={dialogTitle}>
