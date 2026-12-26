@@ -127,25 +127,19 @@ const ActionRow = styled(ButtonBase)(({ theme }) => {
 
     return {
         alignItems: 'center',
-        backgroundColor: mixColor(palette.m3.sheet, 74, palette.background.paper),
+        backgroundColor: palette.m3.sheet,
         color: palette.text.primary,
         display: 'flex',
         gap: theme.spacing(1.25),
-        padding: theme.spacing(1, 1.25),
+        padding: theme.spacing(1, 1.5),
         textAlign: 'left',
         textDecoration: 'none',
         transition: theme.transitions.create([ 'background-color', 'transform' ], {
             duration: theme.transitions.duration.shorter,
         }),
         width: '100%',
-        '&:hover': { backgroundColor: palette.m3.sheet },
+        '&:hover': { backgroundColor: mixColor(palette.m3.sheet, 94, palette.text.primary) },
         '&:active': { transform: 'scale(0.99)' },
-        ...theme.applyStyles('dark', {
-            backgroundColor: mixColor(palette.m3.sheet, 45, palette.background.paper),
-            '&:hover': {
-                backgroundColor: mixColor(palette.m3.sheet, 62, palette.background.paper),
-            },
-        }),
         ...kReducedMotionNone,
         '@media (prefers-reduced-motion: reduce)': {
             '&:active': { transform: 'none' },

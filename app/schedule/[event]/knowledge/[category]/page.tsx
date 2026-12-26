@@ -4,8 +4,8 @@
 import { notFound } from 'next/navigation';
 
 import Box from '@mui/material/Box';
-import Stack from '@mui/material/Stack';
 
+import { ExpandableDetailCard } from '../../components/ExpandableDetailCard';
 import { ExpandableScheduleGroup, ExpandableScheduleRow }
     from '../../components/ExpandableScheduleRow';
 import { Header } from '../../components/Header';
@@ -17,6 +17,7 @@ import { Page } from '../../components/Page';
 import { ScheduleList } from '../../components/ScheduleList';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { getKnowledgeBaseCategory } from '../knowledgeData';
+import { getSchedulePath } from '../../lib/navigationTypes';
 import { requireScheduleAccess } from '../../lib/access';
 
 /**
@@ -40,6 +41,10 @@ export default async function ScheduleKnowledgeCategoryPage(
                     }
                     description={category.description}
                     icon={ <KnowledgeBaseIcon variant={category.icon} /> }
+                    parent={{
+                        href: getSchedulePath(context.event.slug, '/knowledge'),
+                        label: 'Knowledge base',
+                    }}
                     title={category.title} />
             }>
             <ExpandableScheduleGroup defaultValue={category.questions[0]?.id} queryParam="q">
@@ -47,6 +52,7 @@ export default async function ScheduleKnowledgeCategoryPage(
                     { category.questions.map(({ actions, answer, id, question }) =>
                         <ExpandableScheduleRow
                             key={id}
+                            highlightOnExpand={false}
                             id={id}
                             queryValue={id}
                             title={
@@ -54,17 +60,14 @@ export default async function ScheduleKnowledgeCategoryPage(
                                     {question}
                                 </Box>
                             }>
-                            <Stack spacing={1.5} sx={{ px: 1.5, pb: 1.75, pt: 0.25 }}>
-                                { !!answer &&
-                                    <Box sx={{
-                                        borderLeft: '2px solid',
-                                        borderColor: 'primary.main',
-                                        pl: 1.5,
-                                    }}>
-                                        <Markdown content={answer} variant="body2" />
-                                    </Box> }
-                                { actions.length > 0 && <KnowledgeActionList actions={actions} /> }
-                            </Stack>
+                            { !!answer &&
+                                <ExpandableDetailCard>
+                                    <Markdown content={answer} variant="body2" />
+                                </ExpandableDetailCard> }
+                            { actions.length > 0 &&
+                                <Box sx={{ mt: answer ? -0.75 : 0, pb: 1.5, px: 1.5 }}>
+                                    <KnowledgeActionList actions={actions} />
+                                </Box> }
                         </ExpandableScheduleRow> ) }
                 </ScheduleList>
             </ExpandableScheduleGroup>
