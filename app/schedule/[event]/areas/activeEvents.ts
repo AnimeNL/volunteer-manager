@@ -4,6 +4,7 @@
 import { cache } from 'react';
 
 import type { EventActivity, EventTimeslot, ScheduleProgram } from '@lib/event';
+import type { VolunteerAccess } from '../lib/access';
 import { formatProgramLocationLabel } from '../lib/programTime';
 import { readSettings } from '@lib/Settings';
 
@@ -49,6 +50,7 @@ interface ActiveProgramOverview {
  * Visibility and deprioritisation options for `getActiveProgramOverview()`.
  */
 interface ActiveProgramOptions {
+    canSeeActivity?: (activityId: number) => boolean;
     includeHidden?: boolean;
     includeSynthetic?: boolean;
     ongoingThresholdMinutes?: number;
@@ -59,8 +61,10 @@ function shouldIncludeActivity(
     activity: EventActivity,
     options: ActiveProgramOptions,
 ): boolean {
-    if (program.isSyntheticActivity(activity.id))
-        return options.includeSynthetic ?? false;
+    if (program.isSyntheticActivity(activity.id)) {
+        return (options.includeSynthetic ?? false) &&
+            (options.canSeeActivity ? options.canSeeActivity(activity.id) : true);
+    }
 
     if (!activity.visible)
         return options.includeHidden ?? false;
@@ -181,6 +185,7 @@ export const loadActiveProgramOverview = cache(
     async (
         program: ScheduleProgram | undefined,
         nowMs: number,
+        volunteers?: VolunteerAccess,
     ): Promise<ActiveProgramOverview> => {
         if (!program)
             return { main: [], ongoing: [], upcomingSoon: [] };
@@ -192,6 +197,9 @@ export const loadActiveProgramOverview = cache(
         ]);
 
         return getActiveProgramOverview(program, nowMs, {
+            canSeeActivity: volunteers
+                ? activityId => volunteers.canSeeActivity(activityId)
+                : undefined,
             includeHidden: settings['schedule-active-include-hidden'],
             includeSynthetic: settings['schedule-active-include-synthetic'],
             ongoingThresholdMinutes: settings['program-ongoing-event-threshold-minutes'],

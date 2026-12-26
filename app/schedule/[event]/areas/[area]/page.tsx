@@ -34,7 +34,7 @@ export default async function ScheduleAreaPage(
     if (!areaId)
         notFound();
 
-    const [ { currentTime, event, eventState, user }, listLimit ] = await Promise.all([
+    const [ { currentTime, event, eventState, user, volunteers }, listLimit ] = await Promise.all([
         requireScheduleAccess(eventSlug),
         readSetting('schedule-activity-list-limit'),
     ]);
@@ -58,8 +58,12 @@ export default async function ScheduleAreaPage(
 
     const locations = programLocations
         .map(location => {
-            const timeslots = program.getTimeslotsForLocation(location.id);
-            const singleActivityId = program.getSingleActivityForLocation(location.id);
+            const timeslots = program.getTimeslotsForLocation(location.id)
+                .filter(slot => volunteers.canSeeActivity(slot.activityId));
+            const singleActivityId = timeslots.length > 0 &&
+                timeslots.every(slot => slot.activityId === timeslots[0].activityId)
+                ? timeslots[0].activityId
+                : undefined;
             const href = !timeslots.length
                 ? undefined
                 : (singleActivityId !== undefined

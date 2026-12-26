@@ -227,9 +227,7 @@ export class SearchIndexBuilder {
             normalizedTitles.set(id, normalizeString(title));
 
         for (const entry of corpus.syntheticActivities) {
-            const hasVisibleAssignment = program.getAssignmentsForActivity(entry.activityId).some(
-                assignment => volunteers.canSeeShift(assignment.id));
-            if (!hasVisibleAssignment)
+            if (!volunteers.canSeeActivity(entry.activityId))
                 continue;
 
             activities.push(entry.tuple);

@@ -237,6 +237,20 @@ export class VolunteerAccess {
     }
 
     /**
+     * Returns whether `activityId` in the event's schedule programme is visible to the viewer.
+     * Real programme activities are always visible; synthetic shift activities require visibility
+     * of at least one scheduled assignment on that activity.
+     */
+    canSeeActivity(activityId: number): boolean {
+        const program = this.#eventState?.scheduleProgram;
+        if (!program?.isSyntheticActivity(activityId))
+            return true;
+
+        return program.getAssignmentsForActivity(activityId).some(
+            assignment => this.canSeeShift(assignment.id));
+    }
+
+    /**
      * Returns whether the scheduled shift identified by `scheduleId` is visible to the viewer.
      */
     canSeeShift(scheduleId: number): boolean {

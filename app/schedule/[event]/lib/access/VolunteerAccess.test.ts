@@ -5,6 +5,9 @@ import { AccessControl } from '@lib/auth/access';
 import { VolunteerAccess } from './VolunteerAccess';
 import { buildTestEventState } from '@lib/test/eventState';
 
+import { kActivityType } from '@lib/database';
+import { kInternalActivityOffset } from '@lib/event';
+
 const kEventSlug = '2026';
 
 const kTeamCrew = { id: 1, slug: 'crew' };
@@ -569,6 +572,48 @@ describe('VolunteerAccess', () => {
             expect(policy.isTeamLead(kTeamStewards.slug)).toBe(true);
             expect(policy.isTeamLead(kTeamCrew.id)).toBe(false);
             expect(policy.isTeamLead(kTeamHosts.id)).toBe(false);
+        });
+    });
+
+    describe('activity visibility', () => {
+        it('allows public activities and hides synthetic shifts from isolated teams', () => {
+            const eventState = buildTestEventState({
+                areas: [ { id: 1, name: 'Main Building', type: kActivityType.Program } ],
+                locations: [
+                    { id: 10, areaId: 1, name: 'Main Hall', type: kActivityType.Program },
+                ],
+                activities: [
+                    { id: 500, title: 'Public Event', type: kActivityType.Program, visible: true },
+                ],
+                timeslots: [
+                    { id: 1, activityId: 500, locationId: 10, startMs: hour(10), endMs: hour(12) },
+                ],
+                teams: kDefaultTeams.map(team => ({
+                    id: team.id,
+                    slug: team.slug,
+                    name: team.slug,
+                })),
+                shifts: [
+                    { id: 50, teamId: kTeamCrew.id, name: 'Crew Shift', locationId: 10 },
+                    { id: 51, teamId: kTeamStewards.id, name: 'Steward Shift', locationId: 10 },
+                ],
+                assignments: [
+                    { id: 100, shiftId: 50, userId: 2, startMs: hour(10), endMs: hour(12) },
+                    { id: 101, shiftId: 51, userId: 3, startMs: hour(10), endMs: hour(12) },
+                ],
+                volunteers: [
+                    { id: 1, name: 'Viewer', participations: [ { teamId: kTeamCrew.id, roleId: 1 } ] },
+                    { id: 2, name: 'Crewmate', participations: [ { teamId: kTeamCrew.id, roleId: 1 } ] },
+                    { id: 3, name: 'Steward', participations: [ { teamId: kTeamStewards.id, roleId: 1 } ] },
+                ],
+            });
+
+            const policy = new VolunteerAccess(
+                eventState, /* viewerUserId= */ 1, new AccessControl({}), kEventSlug);
+
+            expect(policy.canSeeActivity(500)).toBe(true);
+            expect(policy.canSeeActivity(kInternalActivityOffset + 50)).toBe(true);
+            expect(policy.canSeeActivity(kInternalActivityOffset + 51)).toBe(false);
         });
     });
 });

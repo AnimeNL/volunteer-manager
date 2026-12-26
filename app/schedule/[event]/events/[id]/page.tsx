@@ -156,7 +156,7 @@ export default async function ScheduleEventPage(
 
     const program = eventState?.scheduleProgram;
     const activity = program?.getActivity(activityId);
-    if (!eventState || !program || !activity)
+    if (!eventState || !program || !activity || !volunteerAccess.canSeeActivity(activityId))
         notFound();
 
     const rawTimeslots = program.getTimeslotsForActivity(activityId);

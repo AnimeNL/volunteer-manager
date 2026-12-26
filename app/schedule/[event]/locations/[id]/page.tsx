@@ -32,18 +32,22 @@ export default async function ScheduleLocationPage(
     if (!locationId)
         notFound();
 
-    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, eventState, user, volunteers } =
+        await requireScheduleAccess(eventSlug);
     const program = eventState?.scheduleProgram;
     const location = program?.getLocation(locationId);
     const area = location ? program?.getArea(location.areaId) : undefined;
     if (!program || !location || !area)
         notFound();
 
-    const timeslots = program.getTimeslotsForLocation(locationId);
+    const timeslots = program.getTimeslotsForLocation(locationId)
+        .filter(slot => volunteers.canSeeActivity(slot.activityId));
     if (!timeslots.length)
         notFound();
 
-    const singleActivityId = program.getSingleActivityForLocation(locationId);
+    const singleActivityId = timeslots.every(slot => slot.activityId === timeslots[0].activityId)
+        ? timeslots[0].activityId
+        : undefined;
     if (singleActivityId !== undefined)
         redirect(getSchedulePath(event.slug, `/events/${singleActivityId}`));
 

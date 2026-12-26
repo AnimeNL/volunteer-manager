@@ -90,7 +90,7 @@ export const getNavigationData = cache(
             hasKnowledgeBase,
             pendingRequests,
         ] = await Promise.all([
-            loadActiveProgramOverview(program, nowMs),
+            loadActiveProgramOverview(program, nowMs, volunteerAccess),
             hasDutyBook ? new DutyBook(scheduleContext).getUnreadSummary() : undefined,
             readSetting('schedule-emergency-phone-number'),
             hasKnowledgeBaseAccess(scheduleContext),

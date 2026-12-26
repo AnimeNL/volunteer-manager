@@ -26,7 +26,8 @@ import { requireScheduleAccess } from '../lib/access';
  */
 export default async function ScheduleAreasPage(props: PageProps<'/schedule/[event]/areas'>) {
     const { event: eventSlug } = await props.params;
-    const { currentTime, event, eventState, user } = await requireScheduleAccess(eventSlug);
+    const { currentTime, event, eventState, user, volunteers } =
+        await requireScheduleAccess(eventSlug);
     const program = eventState?.scheduleProgram;
     const areas = program?.getAreas() ?? [];
     const nowMs = currentTime.epochMilliseconds;
@@ -38,7 +39,7 @@ export default async function ScheduleAreasPage(props: PageProps<'/schedule/[eve
         ongoingThresholdMinutes,
         storedEventsView,
     ] = await Promise.all([
-        loadActiveProgramOverview(program, nowMs),
+        loadActiveProgramOverview(program, nowMs, volunteers),
         getFavouritedActivityIds(event.id, user.id),
         new EventTickets(event).getTicketedActivityIds(),
         readSetting('program-ongoing-event-threshold-minutes'),
