@@ -10,6 +10,7 @@ import Stack from '@mui/material/Stack';
 import type { ServerActionResult } from '@lib/serverAction';
 import { ResponsiveFormDialog } from '@components/ResponsiveFormDialog';
 import { TeamLabel } from './TeamDot';
+import { useScheduleToast } from './ScheduleToastProvider';
 
 /**
  * Single team-scoped markdown textarea field rendered inside `<TeamMarkdownDialog>`.
@@ -30,6 +31,7 @@ interface TeamMarkdownDialogProps {
     onClose: () => void;
     onSave: (changes: { key: string; value: string }[]) => Promise<ServerActionResult>;
     open: boolean;
+    successToast?: { key?: string; message: string };
     title: string;
 }
 
@@ -37,7 +39,8 @@ interface TeamMarkdownDialogProps {
  * Shared responsive editor dialog for one or more team-scoped markdown fields.
  */
 export function TeamMarkdownDialog(props: TeamMarkdownDialogProps) {
-    const { description, fields, onClose, onSave, open, title } = props;
+    const { description, fields, onClose, onSave, open, successToast, title } = props;
+    const { showToast } = useScheduleToast();
 
     const defaultValues: Record<string, string> = {};
     for (const field of fields)
@@ -57,7 +60,19 @@ export function TeamMarkdownDialog(props: TeamMarkdownDialogProps) {
             return { close: true, success: true };
 
         const response = await onSave(changes);
-        return response.success ? { close: true, refresh: true, success: true } : response;
+        if (!response.success)
+            return response;
+
+        if (successToast) {
+            showToast({
+                durationMs: 2500,
+                key: successToast.key,
+                message: successToast.message,
+                tone: 'success',
+            });
+        }
+
+        return { close: true, refresh: true, success: true };
     }
 
     return (

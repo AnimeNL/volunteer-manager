@@ -25,6 +25,7 @@ interface TeamMarkdownEditorProps {
     description: string;
     fields: readonly TeamMarkdownField[];
     onSave: (changes: { key: string; value: string }[]) => Promise<ServerActionResult>;
+    successToast?: { key?: string; message: string };
     title: string;
 }
 
@@ -57,6 +58,7 @@ export function TeamMarkdownEditor(props: TeamMarkdownEditorProps) {
                     onClose={() => setOpen(false)}
                     onSave={props.onSave}
                     open={open}
+                    successToast={props.successToast}
                     title={props.title} /> }
         </>
     );
