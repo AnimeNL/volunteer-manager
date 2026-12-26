@@ -9,6 +9,7 @@ import type { KnowledgeBaseCategoryDetail } from '../knowledge/knowledgeData';
 import type { ScheduleAccessContext } from '../lib/access';
 import type { SearchIndexConfig, SearchIndexPayload } from './searchTypes';
 import { DutyBook } from '../duty-book/DutyBook';
+import { EventTickets } from '../events/EventTickets';
 import { VendorSchedule } from '../vendors/VendorSchedule';
 import { formatProgramLocationLabel } from '../lib/programTime';
 import { getVisibleKnowledgeBase } from '../knowledge/knowledgeData';
@@ -75,10 +76,11 @@ export class SearchIndexBuilder {
         const visibleTeams = allTeams.filter(team => volunteers.canSeeTeam(team.id));
         const dutyBooks = allTeams.filter(team => volunteers.canSeeDutyBook(team.id));
 
-        const [ knowledge, hotelBookings, settings, vendorData, dutyBookData ] =
+        const [ knowledge, hotelBookings, ticket, settings, vendorData, dutyBookData ] =
             await Promise.all([
                 getVisibleKnowledgeBase(this.#context),
                 getVolunteerHotelBookings(event, user.id),
+                new EventTickets(event).getVolunteerTicket(user.id),
                 readSettings([
                     'schedule-enable-scanner',
                     'schedule-search-candidate-fuzziness',
@@ -109,10 +111,11 @@ export class SearchIndexBuilder {
         const hasHotelRoom = hotelBookings.length > 0;
         const hasScanner = !!settings['schedule-enable-scanner'];
         const hasHelpRequests = access.can('event.help-requests', { event: event.slug });
+        const hasTicket = Boolean(ticket);
 
         const scheduleProgram = eventState?.scheduleProgram;
         const etag = SearchIndexBuilder.#computeETag([
-            'v3',
+            'v4',
             event.id,
             user.id,
             SearchIndexBuilder.#getObjectRevision(scheduleProgram),
@@ -127,6 +130,7 @@ export class SearchIndexBuilder {
             hasHotelRoom,
             hasScanner,
             hasHelpRequests,
+            hasTicket,
             hasFirstAid,
             hasSecurity,
             config.fuzziness,
@@ -199,6 +203,7 @@ export class SearchIndexBuilder {
                     hasHotelRoom,
                     hasScanner,
                     hasSecurity,
+                    hasTicket,
                 }),
                 teams,
                 vendors,
@@ -381,11 +386,14 @@ export class SearchIndexBuilder {
         hasHotelRoom: boolean;
         hasScanner: boolean;
         hasSecurity: boolean;
+        hasTicket: boolean;
     }): SearchIndexPayload['shortcuts'] {
         const shortcuts: SearchIndexPayload['shortcuts'] = [
             [ '/schedule', 'Your schedule', 'Shifts & favourites', 'schedule' ],
         ];
 
+        if (params.hasTicket)
+            shortcuts.push([ '/ticket', 'Your ticket', 'Volunteer pass', 'ticket' ]);
         if (params.hasHotelRoom)
             shortcuts.push([ '/hotel', 'Hotel room', 'Room details', 'hotel' ]);
         if (params.hasScanner)

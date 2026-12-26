@@ -49,11 +49,6 @@ interface ApplicationBarProps {
     eventSlug: string;
 
     /**
-     * Whether the signed-in volunteer has a ticket so "Your ticket" can be searched locally.
-     */
-    hasTicket: boolean;
-
-    /**
      * Whether live search is active for the current visitor (requires authenticated event access).
      */
     searchEnabled: boolean;
@@ -128,7 +123,7 @@ const SimulatedTimeSurface = styled(ButtonBase, {
  */
 export function ApplicationBar(props: ApplicationBarProps) {
     const {
-        accountMenu, checkInRateSeconds, eventSlug, hasTicket, searchEnabled, simulatedTime,
+        accountMenu, checkInRateSeconds, eventSlug, searchEnabled, simulatedTime,
         timeOffsetMs = 0,
     } = props;
 
@@ -162,7 +157,6 @@ export function ApplicationBar(props: ApplicationBarProps) {
             <ScheduleSearchBar
                 checkInRateSeconds={checkInRateSeconds}
                 eventSlug={eventSlug}
-                hasTicket={hasTicket}
                 searchEnabled={searchEnabled}
                 timeOffsetMs={timeOffsetMs} />
             { !!simulatedTime && !!simulatedTime.href &&

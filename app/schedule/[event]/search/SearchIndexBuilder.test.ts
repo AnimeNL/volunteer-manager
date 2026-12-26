@@ -30,6 +30,8 @@ function createContext(params: {
     access?: AccessControl;
     enableHotel?: boolean;
     eventState: EventState;
+    integrations?: ReturnType<typeof buildTestEvent>['integrations'];
+    tickets?: ReturnType<typeof buildTestEvent>['tickets'];
     userId: number;
 }): ScheduleAccessContext {
     const access = params.access ?? new AccessControl({});
@@ -41,6 +43,8 @@ function createContext(params: {
             enableTearDown: false,
             enableTraining: false,
         },
+        integrations: params.integrations,
+        tickets: params.tickets,
     });
 
     return {
@@ -304,5 +308,42 @@ describe('SearchIndexBuilder', () => {
         const selfHidden = radioResults.find(item => item.id === 'duty-book:103');
         expect(selfHidden?.hidden).toBe(true);
         expect(selfHidden?.href).toBe('/schedule/2026/duty-book?team=crew-care&incident=103');
+    });
+
+    it('includes the ticket shortcut server-side and reflects it in the ETag', async () => {
+        seedSettings();
+        Cache.getInstance('VolunteerPortal').set({ eventId: 7, type: 'knowledge' }, []);
+        const eventState = buildTestEventState({
+            teams: [ { id: 1, slug: 'crew', name: 'Crew', enableDutyBook: false } ],
+            volunteers: [
+                { id: 10, name: 'Ticket Holder', participations: [ { teamId: 1, roleId: 1 } ] },
+            ],
+        });
+
+        Cache.getInstance('ScheduleEventTickets').set(
+            { eventId: 7, type: 'volunteer-ticket', userId: 10 }, null);
+
+        const withoutTicket = await new SearchIndexBuilder(createContext({
+            eventState,
+            integrations: { weeztixEventId: 'evt-7' },
+            tickets: { provider: 'Weeztix' },
+            userId: 10,
+        })).build();
+        expect(withoutTicket.payload?.shortcuts.some(([ segment ]) => segment === '/ticket'))
+            .toBe(false);
+
+        Cache.getInstance('ScheduleEventTickets').set(
+            { eventId: 7, type: 'volunteer-ticket', userId: 10 },
+            { barcode: 'ANIME-1234', orderNumber: 'ORD-1' });
+
+        const withTicket = await new SearchIndexBuilder(createContext({
+            eventState,
+            integrations: { weeztixEventId: 'evt-7' },
+            tickets: { provider: 'Weeztix' },
+            userId: 10,
+        })).build();
+        expect(withTicket.payload?.shortcuts.some(([ segment ]) => segment === '/ticket'))
+            .toBe(true);
+        expect(withTicket.etag).not.toBe(withoutTicket.etag);
     });
 });

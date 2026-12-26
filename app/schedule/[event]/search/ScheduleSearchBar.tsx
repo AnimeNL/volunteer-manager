@@ -21,7 +21,6 @@ import { getSearchOptionId } from './SearchResultRow';
 interface ScheduleSearchBarProps {
     checkInRateSeconds: number;
     eventSlug: string;
-    hasTicket: boolean;
     searchEnabled: boolean;
     timeOffsetMs?: number;
 }
@@ -31,16 +30,16 @@ interface ScheduleSearchBarProps {
  * `<SearchOverlay>` results popover.
  */
 export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
-    const { checkInRateSeconds, eventSlug, hasTicket, searchEnabled, timeOffsetMs = 0 } = props;
+    const { checkInRateSeconds, eventSlug, searchEnabled, timeOffsetMs = 0 } = props;
 
     const router = useRouter();
     const pathname = usePathname();
     const listboxId = useId();
     const inputRef = useRef<HTMLInputElement>(null);
 
-    const activeScope = `${eventSlug}:${hasTicket}:${searchEnabled}`;
+    const activeScope = `${eventSlug}:${searchEnabled}`;
     const cachedEngine = searchEnabled
-        ? SearchClientCache.getInstance().get(eventSlug, hasTicket)
+        ? SearchClientCache.getInstance().get(eventSlug)
         : undefined;
 
     const [ dockElement, setDockElement ] = useState<HTMLElement | null>(null);
@@ -77,7 +76,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             return;
 
         const cache = SearchClientCache.getInstance();
-        const cached = cache.get(eventSlug, hasTicket);
+        const cached = cache.get(eventSlug);
         const requestScope = activeScope;
 
         if (cached)
@@ -86,7 +85,7 @@ export function ScheduleSearchBar(props: ScheduleSearchBarProps) {
             setLoadingScope(requestScope);
 
         try {
-            const result = await cache.ensure({ checkInRateSeconds, eventSlug, hasTicket });
+            const result = await cache.ensure({ checkInRateSeconds, eventSlug });
             setEngineState({ engine: result.engine, error: result.error, scope: requestScope });
         } finally {
             setLoadingScope(current => current === requestScope ? undefined : current);

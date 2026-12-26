@@ -56,15 +56,11 @@ export class SearchEngine {
     readonly #config: SearchIndexConfig;
     readonly #entries: readonly IndexedSearchEntry[];
 
-    constructor(
-        payload: SearchIndexPayload,
-        eventSlug: string,
-        options?: { hasTicket?: boolean })
-    {
+    constructor(payload: SearchIndexPayload, eventSlug: string) {
         const entries: IndexedSearchEntry[] = [];
         this.#appendProgramEntries(entries, payload, eventSlug);
         this.#appendPeopleAndKnowledgeEntries(entries, payload, eventSlug);
-        this.#appendShortcutEntries(entries, payload, eventSlug, !!options?.hasTicket);
+        this.#appendShortcutEntries(entries, payload, eventSlug);
 
         this.#config = payload.config;
         this.#entries = entries;
@@ -289,31 +285,15 @@ export class SearchEngine {
     #appendShortcutEntries(
         entries: IndexedSearchEntry[],
         payload: SearchIndexPayload,
-        eventSlug: string,
-        hasTicket: boolean): void
+        eventSlug: string): void
     {
-        let hasTicketShortcut = false;
         for (const [ segment, label, subtitle, icon ] of payload.shortcuts) {
-            if (segment === '/ticket')
-                hasTicketShortcut = true;
-
             entries.push(this.#createEntry({
                 href: getSchedulePath(eventSlug, segment),
                 icon,
                 id: `shortcut:${segment}`,
                 label,
                 subtitle,
-                type: 'shortcut',
-            }));
-        }
-
-        if (hasTicket && !hasTicketShortcut) {
-            entries.push(this.#createEntry({
-                href: getSchedulePath(eventSlug, '/ticket'),
-                icon: 'ticket',
-                id: 'shortcut:/ticket',
-                label: 'Your ticket',
-                subtitle: 'Volunteer pass',
                 type: 'shortcut',
             }));
         }

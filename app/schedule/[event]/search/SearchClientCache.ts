@@ -21,8 +21,6 @@ interface CachedSearchEntry {
     engine: SearchEngine;
     etag?: string;
     fetchedAt: number;
-    hasTicket: boolean;
-    payload: SearchIndexPayload;
 }
 
 /**
@@ -55,20 +53,10 @@ export class SearchClientCache {
     }
 
     /**
-     * Returns the cached `SearchEngine` for `eventSlug`, recompiling synchronously if the
-     * layout-supplied `hasTicket` flag changed.
+     * Returns the cached `SearchEngine` for `eventSlug`, if one has already been fetched.
      */
-    get(eventSlug: string, hasTicket: boolean): SearchEngine | undefined {
-        const entry = this.#entries.get(eventSlug);
-        if (!entry)
-            return undefined;
-
-        if (entry.hasTicket !== hasTicket) {
-            entry.engine = new SearchEngine(entry.payload, eventSlug, { hasTicket });
-            entry.hasTicket = hasTicket;
-        }
-
-        return entry.engine;
+    get(eventSlug: string): SearchEngine | undefined {
+        return this.#entries.get(eventSlug)?.engine;
     }
 
     /**
@@ -78,20 +66,19 @@ export class SearchClientCache {
     ensure(params: {
         checkInRateSeconds: number;
         eventSlug: string;
-        hasTicket: boolean;
     }): Promise<SearchLoadResult> {
-        const { checkInRateSeconds, eventSlug, hasTicket } = params;
+        const { checkInRateSeconds, eventSlug } = params;
         const ttlMs = Math.max(5, checkInRateSeconds) * 1000;
         const existing = this.#entries.get(eventSlug);
 
         if (existing && Date.now() - existing.fetchedAt < ttlMs)
-            return Promise.resolve({ engine: this.get(eventSlug, hasTicket) });
+            return Promise.resolve({ engine: existing.engine });
 
         const inFlight = this.#inFlight.get(eventSlug);
         if (inFlight)
             return inFlight;
 
-        const promise = this.#fetch({ eventSlug, existing, hasTicket }).finally(() => {
+        const promise = this.#fetch({ eventSlug, existing }).finally(() => {
             if (this.#inFlight.get(eventSlug) === promise)
                 this.#inFlight.delete(eventSlug);
         });
@@ -103,9 +90,8 @@ export class SearchClientCache {
     async #fetch(params: {
         eventSlug: string;
         existing?: CachedSearchEntry;
-        hasTicket: boolean;
     }): Promise<SearchLoadResult> {
-        const { eventSlug, existing, hasTicket } = params;
+        const { eventSlug, existing } = params;
         const generation = this.#generation;
         let responseReceived = false;
 
@@ -122,7 +108,7 @@ export class SearchClientCache {
 
             if (response.status === 304 && existing) {
                 existing.fetchedAt = Date.now();
-                return { engine: this.get(eventSlug, hasTicket) };
+                return { engine: existing.engine };
             }
 
             if (response.status === 401 || response.status === 403) {
@@ -136,7 +122,7 @@ export class SearchClientCache {
             }
 
             if (!response.ok) {
-                const fallback = this.get(eventSlug, hasTicket);
+                const fallback = this.get(eventSlug);
                 return fallback ? { engine: fallback } : { error: 'unavailable' };
             }
 
@@ -144,13 +130,11 @@ export class SearchClientCache {
             if (generation !== this.#generation)
                 return {};
 
-            const engine = new SearchEngine(payload, eventSlug, { hasTicket });
+            const engine = new SearchEngine(payload, eventSlug);
             this.#entries.set(eventSlug, {
                 engine,
                 etag: response.headers.get('etag') ?? undefined,
                 fetchedAt: Date.now(),
-                hasTicket,
-                payload,
             });
 
             return { engine };
@@ -158,7 +142,7 @@ export class SearchClientCache {
             if (generation !== this.#generation)
                 return {};
 
-            const fallback = this.get(eventSlug, hasTicket);
+            const fallback = this.get(eventSlug);
             if (fallback)
                 return { engine: fallback };
 

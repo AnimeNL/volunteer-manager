@@ -77,7 +77,6 @@ async function ScheduleApplicationBar(props: { checkInRateSeconds: number; event
                 }
                 checkInRateSeconds={props.checkInRateSeconds}
                 eventSlug={scheduleContext?.event.slug ?? props.eventSlug}
-                hasTicket={hasTicket}
                 searchEnabled={Boolean(scheduleContext)}
                 simulatedTime={simulatedTime}
                 timeOffsetMs={timeOffsetMs} />
