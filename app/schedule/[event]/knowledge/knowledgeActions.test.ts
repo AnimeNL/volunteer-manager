@@ -73,6 +73,7 @@ describe('extractKnowledgeActions', () => {
             '::button[Schedule]{type="schedule" url="./schedule"}',
             '::button[Info]{type="info" url="./hotel"}',
             '::button[Crew chat]{type="whatsapp" url="https://chat.whatsapp.com/example"}',
+            '::button[WhatsApp Ops]{type="whatsapp" url="https://wa.me/31641000722"}',
             '::button[Availability]{type="schedule" url="/registration/{event}/application/availability"}',
             '::button[Custom]{type="unknown" url="https://animecon.nl" subtitle="Official site"}',
         ].join('\n');
@@ -121,6 +122,13 @@ describe('extractKnowledgeActions', () => {
                 subtitle: 'chat.whatsapp.com',
                 type: 'whatsapp',
                 url: 'https://chat.whatsapp.com/example',
+            },
+            {
+                external: true,
+                label: 'WhatsApp Ops',
+                subtitle: '+31641000722',
+                type: 'whatsapp',
+                url: 'https://wa.me/31641000722',
             },
             {
                 external: false,

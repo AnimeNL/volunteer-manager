@@ -43,6 +43,7 @@ const kExternalProtocolPattern = /^https?:\/\//i;
 const kCollapseBlankLinesPattern = /\r?\n(?:[ \t]*\r?\n){2,}/g;
 const kPathTraversalPattern = /(?:^|\/)\.\.(?:\/|$)/;
 const kSchedulePrefixPattern = /^\/schedule\/[^/]+/;
+const kWhatsAppPhonePathPattern = /^\/\+?(\d{6,15})\/?$/;
 const kWhitespacePattern = /\s+/g;
 const kWwwPrefixPattern = /^www\./i;
 
@@ -119,7 +120,15 @@ function formatActionSubtitle(url: string, explicitSubtitle?: string): string | 
 
     if (kExternalProtocolPattern.test(url)) {
         try {
-            return new URL(url).hostname.replace(kWwwPrefixPattern, '') || undefined;
+            const parsed = new URL(url);
+            const hostname = parsed.hostname.replace(kWwwPrefixPattern, '');
+            if (hostname === 'wa.me') {
+                const match = kWhatsAppPhonePathPattern.exec(parsed.pathname);
+                if (match)
+                    return `+${match[1]}`;
+            }
+
+            return hostname || undefined;
         } catch {
             return undefined;
         }
