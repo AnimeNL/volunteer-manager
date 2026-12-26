@@ -42,6 +42,7 @@ function ShiftPersonRow(props: {
 }) {
     const { eventSlug, person, showUntil } = props;
 
+    const hasTeamName = person.isCrossTeam && !!person.teamName;
     const timingLabel = showUntil && person.until
         ? `until ${person.until}`
         : (!showUntil && person.from ? `from ${person.from}` : undefined);
@@ -49,7 +50,18 @@ function ShiftPersonRow(props: {
     return (
         <Stack direction="row" spacing={1}
                sx={{ alignItems: 'center', justifyContent: 'space-between', minWidth: 0 }}>
-            <Stack direction="row" spacing={0.75} sx={{ alignItems: 'center', minWidth: 0 }}>
+            {/* CSS Grid allocates minmax(0, max-content) to the name before minmax(0, 1fr) to the
+                team, so the team elides first and the name only elides once the team collapses. */}
+            <Box sx={{
+                alignItems: 'center',
+                columnGap: 0.75,
+                display: 'grid',
+                flex: 1,
+                gridTemplateColumns: hasTeamName
+                    ? 'max-content minmax(0, max-content) minmax(0, 1fr)'
+                    : 'max-content minmax(0, max-content)',
+                minWidth: 0,
+            }}>
                 <TeamDot colour={person.teamColour} colourDark={person.teamColourDark} />
                 <MuiLink
                     component={Link}
@@ -60,11 +72,11 @@ function ShiftPersonRow(props: {
                     variant="body2">
                     {person.name}
                 </MuiLink>
-                { person.isCrossTeam && !!person.teamName &&
-                    <Typography color="textSecondary" sx={{ flexShrink: 0 }} variant="caption">
+                { hasTeamName &&
+                    <Typography color="textSecondary" noWrap variant="caption">
                         {person.teamName}
                     </Typography> }
-            </Stack>
+            </Box>
             { !!timingLabel &&
                 <Typography
                     color="textSecondary"
