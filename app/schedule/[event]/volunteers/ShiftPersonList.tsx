@@ -87,11 +87,14 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
     const mobileLimit = mobileMaxVisible !== undefined && mobileMaxVisible < kMaxVisiblePeople
         ? mobileMaxVisible
         : kMaxVisiblePeople;
-    const hasDesktopOverflow = people.length > kMaxVisiblePeople;
-    const hasMobileOverflow = people.length > mobileLimit;
+    const mobileOverflow = people.length - mobileLimit;
+    const desktopOverflow = people.length - kMaxVisiblePeople;
+    const hasDesktopOverflow = desktopOverflow > 0;
+    const hasMobileOverflow = mobileOverflow > 0;
     const visible = !expanded && hasDesktopOverflow
         ? people.slice(0, kMaxVisiblePeople)
         : people;
+    const splitLabel = !expanded && hasDesktopOverflow && mobileLimit !== kMaxVisiblePeople;
 
     return (
         <>
@@ -105,15 +108,13 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                             showUntil={showUntil} />
                     );
 
-                    if (!expanded && index >= mobileLimit) {
-                        return (
+                    return !expanded && index >= mobileLimit
+                        ? (
                             <Box key={person.id} sx={{ display: { xs: 'none', md: 'block' } }}>
                                 {row}
                             </Box>
-                        );
-                    }
-
-                    return row;
+                        )
+                        : row;
                 }) }
             </Stack>
             { hasMobileOverflow &&
@@ -124,21 +125,18 @@ export function ShiftPersonList(props: ShiftPersonListProps) {
                         label={
                             <>
                                 { expanded && 'Show fewer' }
-                                { !expanded && hasDesktopOverflow &&
-                                    mobileLimit !== kMaxVisiblePeople &&
+                                { splitLabel &&
                                     <>
                                         <Box component="span" sx={{ display: { md: 'none' } }}>
-                                            +{people.length - mobileLimit} more
+                                            +{mobileOverflow} more
                                         </Box>
                                         <Box
                                             component="span"
                                             sx={{ display: { xs: 'none', md: 'inline' } }}>
-                                            +{people.length - kMaxVisiblePeople} more
+                                            +{desktopOverflow} more
                                         </Box>
                                     </> }
-                                { !expanded &&
-                                    (!hasDesktopOverflow || mobileLimit === kMaxVisiblePeople) &&
-                                    `+${people.length - mobileLimit} more` }
+                                { !expanded && !splitLabel && `+${mobileOverflow} more` }
                             </>
                         }
                         onClick={() => setExpanded(prev => !prev)}

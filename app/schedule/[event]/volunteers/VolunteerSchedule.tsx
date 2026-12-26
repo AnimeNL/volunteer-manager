@@ -295,21 +295,7 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                     trailingAdornment={
                         renderOfferStatusAdornment(entry.offerStatus, !!entry.pendingSwap)
                     }>
-                    <VolunteerShiftDetails
-                        activityId={entry.activityId}
-                        assignmentId={entry.assignmentId}
-                        backupCancelState={entry.backupCancelState}
-                        details={entry.shiftDetails}
-                        eventSlug={eventSlug}
-                        fullTime={entry.fullTime}
-                        isSelf={isSelf}
-                        isSoleBackupCover={entry.isSoleBackupCover}
-                        offerAction={entry.offerAction}
-                        offerStatus={entry.offerStatus}
-                        pendingSwap={entry.pendingSwap}
-                        requiresOfferApproval={entry.requiresOfferApproval}
-                        teamName={entry.teamName}
-                        title={entry.title} />
+                    <VolunteerShiftDetails entry={entry} eventSlug={eventSlug} isSelf={isSelf} />
                 </ExpandableScheduleRow>
             );
         }
@@ -376,9 +362,6 @@ export function VolunteerSchedule(props: VolunteerScheduleProps) {
                         isPast: day.isPast,
                         label: day.label,
                         rows: day.entries.map(entry => ({
-                            key: entry.type === 'shift'
-                                ? `s/${entry.assignmentId}`
-                                : `f/${entry.timeslotId}`,
                             node: renderEntryNode(entry),
                             type: entry.type,
                         })),

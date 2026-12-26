@@ -13,18 +13,15 @@ import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { PendingShiftSwap } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
 import { ResponsiveDialog } from '@components/ResponsiveDialog';
-import { ShareLinkActions } from './ShareLinkActions';
-import { ShiftStatusBanner } from './ShiftStatusBanner';
+import { ShareLinkActions, toAbsoluteScheduleUrl } from './ShareLinkActions';
 import { ShiftSwapTiles } from './ShiftDetailTile';
 import { getSchedulePath } from '../lib/navigationTypes';
-import { toAbsoluteScheduleUrl } from './shareShiftLink';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
 
-import { cancelShiftSwap, createShiftSwap } from './VolunteerShiftSwapActions';
+import { createShiftSwap } from './VolunteerShiftSwapActions';
 
 /**
  * Props accepted by `<VolunteerShiftSwapButton>`.
@@ -171,49 +168,5 @@ export function VolunteerShiftSwapButton(props: VolunteerShiftSwapButtonProps) {
                 </Collapse>
             </ResponsiveDialog>
         </>
-    );
-}
-
-/**
- * Compact tonal banner rendered on the requester's own shift details when an outgoing swap invite
- * is pending, allowing them to re-copy the invite link or cancel it.
- */
-export function VolunteerShiftSwapBanner(props: {
-    eventSlug: string;
-    pendingSwap: PendingShiftSwap;
-}) {
-    const { eventSlug, pendingSwap } = props;
-    const absoluteSwapUrl = toAbsoluteScheduleUrl(pendingSwap.swapUrl);
-
-    return (
-        <ShiftStatusBanner
-            cancelConfirm={{
-                confirmLabel: 'Cancel invite',
-                description: (
-                    <>
-                        Your swap link with <strong>{pendingSwap.targetName}</strong> will stop
-                        working and neither schedule will change.
-                    </>
-                ),
-                title: 'Cancel swap invite?',
-            }}
-            cancelToast={{
-                key: `shift-swap-${pendingSwap.swapId}`,
-                message: 'Swap invite cancelled',
-            }}
-            description={`Trading for ${pendingSwap.targetShiftLabel}. Until they accept, this ` +
-                'shift is still yours.'}
-            heading={`Swap invite pending with ${pendingSwap.targetName}`}
-            icon={ <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} /> }
-            onCancel={() => cancelShiftSwap({ event: eventSlug, swapId: pendingSwap.swapId })}
-            share={{
-                copyText: absoluteSwapUrl,
-                payload: {
-                    title: `Shift swap with ${pendingSwap.targetName}`,
-                    text: `Trading for ${pendingSwap.targetShiftLabel}`,
-                    url: absoluteSwapUrl,
-                },
-            }}
-            tone="accent" />
     );
 }

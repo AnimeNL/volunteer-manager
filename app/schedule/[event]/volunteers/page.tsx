@@ -111,25 +111,18 @@ export default async function ScheduleVolunteersPage(
                 volunteers={singleTeam.volunteers} />
         );
     } else {
-        let activeTotal = 0;
-        const userTeams: VolunteerTeamSummary[] = [];
-        const otherTeams: VolunteerTeamSummary[] = [];
-
-        for (const team of teams) {
-            activeTotal += team.activeCount;
-            (team.isUserTeam ? userTeams : otherTeams).push(team);
-        }
-
+        const userTeams = teams.filter(team => team.isUserTeam);
+        const otherTeams = teams.filter(team => !team.isUserTeam);
+        const activeTotal = teams.reduce((sum, team) => sum + team.activeCount, 0);
         const teamTotal = pluralize(teams.length, 'team');
         description = activeTotal > 0 ? `${teamTotal} · ${activeTotal} on shift` : teamTotal;
 
-        const userTeamsLabel = userTeams.length === 1 ? 'Your team' : 'Your teams';
-        const otherTeamsLabel = userTeams.length > 0 ? 'Other teams' : 'Teams';
-
         content = (
             <Stack spacing={2} useFlexGap>
-                {renderTeamGroup(userTeamsLabel, userTeams, event.slug)}
-                {renderTeamGroup(otherTeamsLabel, otherTeams, event.slug)}
+                {renderTeamGroup(
+                    userTeams.length === 1 ? 'Your team' : 'Your teams', userTeams, event.slug)}
+                {renderTeamGroup(
+                    userTeams.length > 0 ? 'Other teams' : 'Teams', otherTeams, event.slug)}
             </Stack>
         );
     }

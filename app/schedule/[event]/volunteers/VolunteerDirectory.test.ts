@@ -37,8 +37,18 @@ const kEvent = buildTestEvent({
 });
 
 const kDefaultCurrentTime = zdt('2026-06-06T13:00:00+02:00');
-const kSat = (time: string) => ms(`2026-06-06T${time}:00+02:00`);
 const kFri = (time: string) => ms(`2026-06-05T${time}:00+02:00`);
+const kSat = (time: string) => ms(`2026-06-06T${time}:00+02:00`);
+const kSun = (time: string) => ms(`2026-06-07T${time}:00+02:00`);
+const mkVolunteer = (id: number, name: string, teamIds: number[], firstName = name) => ({
+    firstName,
+    id,
+    name,
+    participations: teamIds.map(teamId => ({ roleId: 1, teamId })),
+});
+const mkAssignment = (
+    id: number, shiftId: number, userId: number, startMs: number, endMs: number,
+    available?: boolean) => ({ available, endMs, id, shiftId, startMs, userId });
 
 function makeContext(
     eventStateOptions: BuildTestEventStateOptions,
@@ -440,41 +450,23 @@ describe('volunteerData', () => {
                 { id: 3, teamId: 1, name: 'Backup', countsContribution: false },
             ],
             assignments: [
-                // Viewer (10): Saturday 14:00-16:00 + Sunday 10:00-12:00
-                { id: 101, shiftId: 1, userId: 10, startMs: kSat('14:00'), endMs: kSat('16:00') },
-                { id: 102, shiftId: 2, userId: 10,
-                    startMs: ms('2026-06-07T10:00:00+02:00'),
-                    endMs: ms('2026-06-07T12:00:00+02:00') },
-                // Zara (20): available Sunday 14:00-16:00 + overlapping Sun 10:00-12:00
-                { id: 201, shiftId: 2, userId: 20,
-                    startMs: ms('2026-06-07T14:00:00+02:00'),
-                    endMs: ms('2026-06-07T16:00:00+02:00') },
-                { id: 202, shiftId: 1, userId: 20,
-                    startMs: ms('2026-06-07T10:00:00+02:00'),
-                    endMs: ms('2026-06-07T12:00:00+02:00') },
-                // Aaron (30): available Saturday 18:00-20:00 and post-midnight 02:15-03:00
-                { id: 301, shiftId: 2, userId: 30, startMs: kSat('18:00'), endMs: kSat('20:00') },
-                { id: 302, shiftId: 1, userId: 30,
-                    startMs: ms('2026-06-07T02:15:00+02:00'),
-                    endMs: ms('2026-06-07T03:00:00+02:00') },
-                // Clasher (40): only overlapping shift at Saturday 14:00-16:00 (omitted)
-                { id: 401, shiftId: 1, userId: 40, startMs: kSat('14:00'), endMs: kSat('16:00') },
-                // BackupOnly (50): only non-contributing backup shift (omitted)
-                { id: 501, shiftId: 3, userId: 50, startMs: kSat('18:00'), endMs: kSat('20:00') },
+                mkAssignment(101, 1, 10, kSat('14:00'), kSat('16:00')),
+                mkAssignment(102, 2, 10, kSun('10:00'), kSun('12:00')),
+                mkAssignment(201, 2, 20, kSun('14:00'), kSun('16:00')),
+                mkAssignment(202, 1, 20, kSun('10:00'), kSun('12:00')),
+                mkAssignment(301, 2, 30, kSat('18:00'), kSat('20:00')),
+                mkAssignment(302, 1, 30, kSun('02:15'), kSun('03:00')),
+                mkAssignment(401, 1, 40, kSat('14:00'), kSat('16:00')),
+                mkAssignment(501, 3, 50, kSat('18:00'), kSat('20:00')),
             ],
             teams: [ { id: 1, slug: 'stewards', name: 'Stewards', enableShiftSwaps: true,
                 shiftOfferApproval: true } ],
             volunteers: [
-                { id: 10, name: 'Alex', firstName: 'Alex',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 20, name: 'Zara', firstName: 'Zara',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 30, name: 'Aaron', firstName: 'Aaron',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 40, name: 'Clasher', firstName: 'Clasher',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
-                { id: 50, name: 'BackupOnly', firstName: 'BackupOnly',
-                    participations: [ { teamId: 1, roleId: 1 } ] },
+                mkVolunteer(10, 'Alex', [ 1 ]),
+                mkVolunteer(20, 'Zara', [ 1 ]),
+                mkVolunteer(30, 'Aaron', [ 1 ]),
+                mkVolunteer(40, 'Clasher', [ 1 ]),
+                mkVolunteer(50, 'BackupOnly', [ 1 ]),
             ],
         };
 

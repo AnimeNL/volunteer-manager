@@ -21,7 +21,6 @@ type ScheduleFilter = (typeof kFilterOptions)[number];
  * `<VolunteerShiftDetails>` stays strictly server-rendered.
  */
 interface ScheduleFilterRow {
-    key: string;
     node: React.ReactNode;
     type: 'favourite' | 'shift';
 }

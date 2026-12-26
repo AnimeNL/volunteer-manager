@@ -146,28 +146,25 @@ export function VolunteerTeamRoster(props: VolunteerTeamRosterProps) {
         );
     }
 
-    const backup: VolunteerSummary[] = [];
-    const onShift: VolunteerSummary[] = [];
-    const offShift: VolunteerSummary[] = [];
-    const unavailable: VolunteerSummary[] = [];
-
+    const sections: Record<'backup' | 'offShift' | 'onShift' | 'unavailable', VolunteerSummary[]> = {
+        backup: [],
+        onShift: [],
+        offShift: [],
+        unavailable: [],
+    };
     for (const volunteer of volunteers) {
-        if (volunteer.activeShift && volunteer.isBackup)
-            backup.push(volunteer);
-        else if (volunteer.activeShift)
-            onShift.push(volunteer);
-        else if (volunteer.unavailableUntil)
-            unavailable.push(volunteer);
-        else
-            offShift.push(volunteer);
+        const key = volunteer.activeShift
+            ? (volunteer.isBackup ? 'backup' : 'onShift')
+            : (volunteer.unavailableUntil ? 'unavailable' : 'offShift');
+        sections[key].push(volunteer);
     }
 
     return (
         <Stack spacing={2} useFlexGap>
-            {renderRosterSection('Backup', backup, 'backup', eventSlug)}
-            {renderRosterSection('On shift', onShift, 'onShift', eventSlug)}
-            {renderRosterSection('Off shift', offShift, 'offShift', eventSlug)}
-            {renderRosterSection('Unavailable', unavailable, 'unavailable', eventSlug)}
+            {renderRosterSection('Backup', sections.backup, 'backup', eventSlug)}
+            {renderRosterSection('On shift', sections.onShift, 'onShift', eventSlug)}
+            {renderRosterSection('Off shift', sections.offShift, 'offShift', eventSlug)}
+            {renderRosterSection('Unavailable', sections.unavailable, 'unavailable', eventSlug)}
         </Stack>
     );
 }

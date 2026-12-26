@@ -100,7 +100,16 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
 
         return (
             <>
-                <EmptyPillButton aria-label="Add private team notes" onClick={handleOpenEditor}>
+                <ToggleRow
+                    aria-label="Add private team notes"
+                    onClick={handleOpenEditor}
+                    sx={{
+                        bgcolor: mixColor(
+                            'var(--mui-palette-text-primary)',
+                            4.5,
+                            'var(--mui-palette-m3-sheet)'),
+                        borderRadius: `${kPillBorderRadius}px`,
+                    }}>
                     <Stack direction="row" spacing={1} sx={{ alignItems: 'center', minWidth: 0 }}>
                         <LockOutlinedIcon
                             fontSize="small"
@@ -123,7 +132,7 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                         label="Add"
                         sx={{ flexShrink: 0 }}
                         variant="tonal" />
-                </EmptyPillButton>
+                </ToggleRow>
                 {editorDialog}
             </>
         );
@@ -193,7 +202,13 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                                     direction="row"
                                     spacing={1}
                                     sx={{ alignItems: 'center', justifyContent: 'space-between' }}>
-                                    <ChipStrip>
+                                    <Stack direction="row" spacing={0.75} sx={{
+                                        flex: '1 1 auto',
+                                        minWidth: 0,
+                                        overflowX: 'auto',
+                                        scrollbarWidth: 'none',
+                                        '&::-webkit-scrollbar': { display: 'none' },
+                                    }}>
                                         { entries.map(entry => (
                                             <FilterChip
                                                 key={entry.teamId}
@@ -203,7 +218,7 @@ export function VolunteerNotesDisclosure(props: VolunteerNotesDisclosureProps) {
                                                 label={entry.teamName}
                                                 onClick={() => setSelectedTeamId(entry.teamId)} />
                                         )) }
-                                    </ChipStrip>
+                                    </Stack>
                                     {editButton}
                                 </Stack>
                                 {activeEntry.content}
@@ -284,20 +299,3 @@ const ToggleRow = styled(ButtonBase)(({ theme }) => {
         },
     };
 });
-
-const EmptyPillButton = styled(ToggleRow)(({ theme }) => ({
-    backgroundColor: mutedRowSurface(theme),
-    borderRadius: kPillBorderRadius,
-}));
-
-const ChipStrip = styled('div')(({ theme }) => ({
-    display: 'flex',
-    flex: '1 1 auto',
-    gap: theme.spacing(0.75),
-    minWidth: 0,
-    overflowX: 'auto',
-    scrollbarWidth: 'none',
-    '&::-webkit-scrollbar': {
-        display: 'none',
-    },
-}));

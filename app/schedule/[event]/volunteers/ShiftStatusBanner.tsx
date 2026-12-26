@@ -3,31 +3,22 @@
 
 'use client';
 
-import { useState } from 'react';
-
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Collapse from '@mui/material/Collapse';
-import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
 import Stack from '@mui/material/Stack';
-import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
 import type { ServerActionResult } from '@lib/serverAction';
-import type { ShiftOfferStatus } from './VolunteerDirectory';
-import { IconBadge } from '../components/IconBadge';
-import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
-import { getSchedulePath } from '../lib/navigationTypes';
+import { ConfirmActionButton } from '../components/ConfirmActionButton';
 import { mixColor } from '../lib/scheduleStyles';
-import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
-import { useScheduleToast } from '../components/ScheduleToastProvider';
+import { toAbsoluteScheduleUrl } from './ShareLinkActions';
+import { useShiftLinkShare } from './shareShiftLink';
 
 import { kIconBadgeSmBorderRadiusPx } from '../Constants';
-
-import { cancelShiftOffer } from './VolunteerShiftOfferActions';
 
 type ShiftStatusBannerTone = 'accent' | 'warning';
 
@@ -46,9 +37,11 @@ interface ShiftStatusBannerProps {
     icon: React.ReactNode;
     onCancel: () => Promise<ServerActionResult>;
     share?: {
-        copyText: string;
+        copyPrefix?: string;
         errorMessage?: string;
-        payload: { text?: string; title: string; url: string };
+        text?: string;
+        title: string;
+        url: string;
     };
     tone: ShiftStatusBannerTone;
 }
@@ -62,23 +55,11 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
         cancelConfirm, cancelToast, description, heading, icon, onCancel, share, tone,
     } = props;
 
-    const { showToast } = useScheduleToast();
-    const [ confirmOpen, setConfirmOpen ] = useState(false);
     const { canWebShare, copied, copy, error, setError, share: shareLink } = useShiftLinkShare();
-
-    async function handleCancel(): Promise<ServerActionResult> {
-        const response = await onCancel();
-        if (response.success && cancelToast) {
-            showToast({
-                durationMs: 2500,
-                key: cancelToast.key,
-                message: cancelToast.message,
-                tone: 'success',
-            });
-        }
-
-        return response;
-    }
+    const absoluteUrl = share ? toAbsoluteScheduleUrl(share.url) : undefined;
+    const copyText = share && absoluteUrl
+        ? (share.copyPrefix ? `${share.copyPrefix} ${absoluteUrl}` : absoluteUrl)
+        : undefined;
 
     return (
         <Stack spacing={1}>
@@ -102,28 +83,45 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                     flexWrap: 'wrap',
                     pl: { sm: 3.75 },
                 }}>
-                    { !!share && canWebShare &&
+                    { !!share && !!absoluteUrl && canWebShare &&
                         <BannerButton
-                            onClick={() => void shareLink(share.payload, share.errorMessage)}
+                            onClick={() => void shareLink(
+                                { text: share.text, title: share.title, url: absoluteUrl },
+                                share.errorMessage)}
                             size="small"
                             startIcon={ <ShareOutlinedIcon fontSize="inherit" /> }
                             tone={tone}>
                             Share
                         </BannerButton> }
-                    { !!share &&
+                    { !!copyText &&
                         <BannerButton
-                            onClick={() => void copy(share.copyText)}
+                            onClick={() => void copy(copyText)}
                             size="small"
                             tone={tone}>
                             { copied ? 'Copied' : 'Copy link' }
                         </BannerButton> }
-                    <BannerButton
-                        onClick={() => setConfirmOpen(true)}
-                        size="small"
-                        sx={{ ml: { sm: 'auto' } }}
-                        tone={tone}>
-                        Cancel
-                    </BannerButton>
+                    <ConfirmActionButton
+                        action={onCancel}
+                        confirmColor="error"
+                        confirmLabel={cancelConfirm.confirmLabel}
+                        icon={ <CancelOutlinedIcon fontSize="small" /> }
+                        iconTone="error"
+                        label="Cancel"
+                        renderTrigger={onClick => (
+                            <BannerButton
+                                onClick={onClick}
+                                size="small"
+                                sx={{ ml: { sm: 'auto' } }}
+                                tone={tone}>
+                                Cancel
+                            </BannerButton>
+                        )}
+                        successToast={cancelToast}
+                        title={cancelConfirm.title}>
+                        <Typography color="textSecondary" variant="body2">
+                            {cancelConfirm.description}
+                        </Typography>
+                    </ConfirmActionButton>
                 </Stack>
             </BannerRoot>
             <Collapse in={!!error} unmountOnExit>
@@ -131,81 +129,7 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                     {error}
                 </Alert>
             </Collapse>
-            <ResponsiveConfirmationDialog
-                action={handleCancel}
-                confirmColor="error"
-                confirmLabel={cancelConfirm.confirmLabel}
-                icon={
-                    <IconBadge size="sm" tone="error">
-                        <CancelOutlinedIcon fontSize="small" />
-                    </IconBadge>
-                }
-                onClose={() => setConfirmOpen(false)}
-                open={confirmOpen}
-                title={cancelConfirm.title}>
-                <Typography color="textSecondary" variant="body2">
-                    {cancelConfirm.description}
-                </Typography>
-            </ResponsiveConfirmationDialog>
         </Stack>
-    );
-}
-
-/**
- * Client wrapper rendering `<ShiftStatusBanner>` for pending or approved shift offers so Server
- * Components (`<VolunteerShiftDetails>`) do not pass action closures across the RSC boundary.
- */
-export function VolunteerShiftOfferBanner(props: {
-    assignmentId: number;
-    eventSlug: string;
-    fullTime?: string;
-    offerStatus: ShiftOfferStatus;
-    title: string;
-}) {
-    const { assignmentId, eventSlug, fullTime, offerStatus, title } = props;
-    const isPending = offerStatus === 'pending';
-    const shareMessage = fullTime
-        ? `Can anyone cover my ${title} shift (${fullTime})?`
-        : `Can anyone cover my ${title} shift?`;
-    const shareUrl = toAbsoluteScheduleUrl(getSchedulePath(eventSlug, '/schedule/open'));
-
-    return (
-        <ShiftStatusBanner
-            cancelConfirm={{
-                confirmLabel: 'Cancel offer',
-                description: (
-                    <>
-                        You’ll keep <strong>{title}</strong>
-                        {fullTime ? ` (${fullTime})` : ''} on your schedule and remove it from
-                        open cover.
-                    </>
-                ),
-                title: 'Cancel shift offer?',
-            }}
-            cancelToast={{
-                key: `shift-offer-${assignmentId}`,
-                message: 'Shift offer cancelled',
-            }}
-            description={isPending
-                ? 'A lead will reach out soon. You’re still expected to work this shift until ' +
-                    'it’s reassigned.'
-                : 'Your shift is open for cover, but you’re still expected to work it until ' +
-                    'someone claims it.'}
-            heading={isPending ? 'Waiting for lead approval' : 'Open for cover'}
-            icon={isPending
-                ? <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />
-                : <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />}
-            onCancel={() => cancelShiftOffer({ event: eventSlug, scheduleId: assignmentId })}
-            share={!isPending ? {
-                copyText: `${shareMessage} ${shareUrl}`,
-                errorMessage: 'Unable to share this shift automatically.',
-                payload: {
-                    title: `Cover needed: ${title}`,
-                    text: shareMessage,
-                    url: shareUrl,
-                },
-            } : undefined}
-            tone="warning" />
     );
 }
 

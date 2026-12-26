@@ -14,10 +14,24 @@ import Stack from '@mui/material/Stack';
 import { useShiftLinkShare } from './shareShiftLink';
 
 /**
+ * Resolves a relative schedule URL against `window.location.origin` so shared and copied links
+ * are always absolute even when a team domain is not configured.
+ */
+export function toAbsoluteScheduleUrl(urlOrPath: string): string {
+    if (urlOrPath.startsWith('http://') || urlOrPath.startsWith('https://'))
+        return urlOrPath;
+
+    if (typeof window !== 'undefined')
+        return new URL(urlOrPath, window.location.origin).toString();
+
+    return urlOrPath;
+}
+
+/**
  * Props accepted by `<ShareLinkActions>`.
  */
 interface ShareLinkActionsProps {
-    copyText: string;
+    copyText?: string;
     extraAction?: React.ReactNode;
     fullWidth?: boolean;
     sharePayload: { text?: string; title: string; url: string };
@@ -29,6 +43,8 @@ interface ShareLinkActionsProps {
 export function ShareLinkActions(props: ShareLinkActionsProps) {
     const { copyText, extraAction, fullWidth = false, sharePayload } = props;
     const { canWebShare, copied, copy, error, setError, share } = useShiftLinkShare();
+    const absoluteUrl = toAbsoluteScheduleUrl(sharePayload.url);
+    const resolvedPayload = { ...sharePayload, url: absoluteUrl };
 
     return (
         <Stack spacing={1.25}>
@@ -40,7 +56,7 @@ export function ShareLinkActions(props: ShareLinkActionsProps) {
                 { canWebShare &&
                     <Button
                         fullWidth={fullWidth}
-                        onClick={() => void share(sharePayload)}
+                        onClick={() => void share(resolvedPayload)}
                         startIcon={ <ShareOutlinedIcon fontSize="small" /> }
                         variant="contained">
                         Share
@@ -48,7 +64,7 @@ export function ShareLinkActions(props: ShareLinkActionsProps) {
                 <Button
                     color={canWebShare ? 'secondary' : 'primary'}
                     fullWidth={fullWidth}
-                    onClick={() => void copy(copyText)}
+                    onClick={() => void copy(copyText ?? absoluteUrl)}
                     startIcon={
                         copied
                             ? <CheckIcon fontSize="small" />

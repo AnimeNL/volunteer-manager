@@ -3,26 +3,31 @@
 
 import Link from '@app/LinkProxy';
 
+import Alert from '@mui/material/Alert';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import Chip from '@mui/material/Chip';
 import Grid from '@mui/material/Grid';
 import MuiLink from '@mui/material/Link';
 import OutlinedFlagIcon from '@mui/icons-material/OutlinedFlag';
 import PlaceOutlinedIcon from '@mui/icons-material/PlaceOutlined';
+import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import Stack from '@mui/material/Stack';
 import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 
-import type { BackupCancelState, PendingShiftSwap, ShiftOfferAction, ShiftOfferStatus,
-    VolunteerShiftDetails as VolunteerShiftDetailsData } from './VolunteerDirectory';
+import type { VolunteerShiftEntry } from './VolunteerDirectory';
 import { ActionPillButton } from '../components/ActionPillButton';
+import { ConfirmActionButton } from '../components/ConfirmActionButton';
 import { ShiftDetailTile } from './ShiftDetailTile';
 import { ShiftPersonList } from './ShiftPersonList';
-import { VolunteerBackupCancelButton } from './VolunteerBackupCancelButton';
-import { VolunteerShiftOfferBanner } from './ShiftStatusBanner';
+import { ShiftStatusBanner } from './ShiftStatusBanner';
 import { VolunteerShiftOfferButton } from './VolunteerShiftOfferButton';
-import { VolunteerShiftSwapBanner } from './VolunteerShiftSwapButton';
 import { getSchedulePath } from '../lib/navigationTypes';
+
+import { cancelBackupShift } from '../schedule/open/BackupOfferActions';
+import { cancelShiftOffer } from './VolunteerShiftOfferActions';
+import { cancelShiftSwap } from './VolunteerShiftSwapActions';
 
 /**
  * Mobile overflow cap for post-shift relief lists.
@@ -33,20 +38,9 @@ const kMaxVisibleAfterMobile = 3;
  * Props accepted by the `<VolunteerShiftDetails>` component.
  */
 interface VolunteerShiftDetailsProps {
-    activityId?: number;
-    assignmentId: number;
-    backupCancelState?: BackupCancelState;
-    details: VolunteerShiftDetailsData;
+    entry: VolunteerShiftEntry;
     eventSlug: string;
-    fullTime?: string;
     isSelf: boolean;
-    isSoleBackupCover?: boolean;
-    offerAction?: ShiftOfferAction;
-    offerStatus?: ShiftOfferStatus;
-    pendingSwap?: PendingShiftSwap;
-    requiresOfferApproval?: boolean;
-    teamName?: string;
-    title: string;
 }
 
 /**
@@ -84,28 +78,20 @@ function NoReliefIndicator(props: { variant: 'inline' | 'pill' }) {
  * cross-team colleagues, and post-shift coverage or minimal relief notice.
  */
 export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
-    const {
-        activityId,
-        assignmentId,
-        backupCancelState,
-        details,
-        eventSlug,
-        fullTime,
-        isSelf,
-        isSoleBackupCover,
-        offerAction,
-        offerStatus,
-        pendingSwap,
-        requiresOfferApproval,
-        teamName,
-        title,
-    } = props;
-    const { after, colleagues, hideColleagues = false, hideNoRelief = false, location } = details;
+    const { entry, eventSlug, isSelf } = props;
+    const { activityId, assignmentId, backupCancelState, fullTime, isSoleBackupCover, offerAction,
+        offerStatus, pendingSwap, requiresOfferApproval, shiftDetails, teamName, title } = entry;
+    const { after, colleagues, hideColleagues = false, hideNoRelief = false,
+        location } = shiftDetails;
 
     const hasColleagues = colleagues.length > 0;
     const hasAfter = after.length > 0;
     const showBackupCancelButton = isSelf && !!backupCancelState;
     const showOfferButton = isSelf && !!offerAction;
+    const isPendingOffer = offerStatus === 'pending';
+    const offerShareMessage = fullTime
+        ? `Can anyone cover my ${title} shift (${fullTime})?`
+        : `Can anyone cover my ${title} shift?`;
     const showSoloLabel = !location && !hasColleagues && !hideColleagues;
     const showNoRelief = !hasAfter && !hideNoRelief;
     const showNoReliefPill = !hasColleagues && showNoRelief;
@@ -158,13 +144,35 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                         { showNoReliefPill &&
                             <NoReliefIndicator variant="pill" /> }
                         { showBackupCancelButton &&
-                            <VolunteerBackupCancelButton
-                                assignmentId={assignmentId}
-                                eventSlug={eventSlug}
-                                fullTime={fullTime}
-                                isSoleBackupCover={isSoleBackupCover}
-                                pastCutoff={backupCancelState === 'past-cutoff'}
-                                title={title} /> }
+                            <ConfirmActionButton
+                                action={cancelBackupShift.bind(
+                                    null, { event: eventSlug, scheduleId: assignmentId })}
+                                confirmColor="error"
+                                confirmLabel="Cancel backup"
+                                disabled={backupCancelState === 'past-cutoff'}
+                                icon={ <CancelOutlinedIcon fontSize="small" /> }
+                                iconTone="error"
+                                label="Cancel"
+                                startIcon={ <CancelOutlinedIcon fontSize="small" /> }
+                                successToast={{
+                                    key: `backup-cancel-${assignmentId}`,
+                                    message: 'Backup shift cancelled',
+                                }}
+                                title="Cancel backup shift?">
+                                <Stack spacing={1.5} useFlexGap>
+                                    <Typography color="textSecondary" variant="body2">
+                                        You’re removing yourself from <strong>{title}</strong>
+                                        {fullTime ? ` (${fullTime})` : ''}. This slot will open
+                                        back up for other volunteers.
+                                    </Typography>
+                                    { !!isSoleBackupCover &&
+                                        <Alert severity="warning">
+                                            You’re currently the only backup volunteer for this
+                                            slot. Cancelling leaves this hour without backup cover
+                                            until someone else steps in.
+                                        </Alert> }
+                                </Stack>
+                            </ConfirmActionButton> }
                         { showOfferButton && offerAction === 'chooser' &&
                             <ActionPillButton
                                 LinkComponent={Link}
@@ -237,16 +245,69 @@ export function VolunteerShiftDetails(props: VolunteerShiftDetailsProps) {
                         </ShiftDetailTile> }
                 </Grid> }
             { isSelf && !!offerStatus &&
-                <VolunteerShiftOfferBanner
-                    assignmentId={assignmentId}
-                    eventSlug={eventSlug}
-                    fullTime={fullTime}
-                    offerStatus={offerStatus}
-                    title={title} /> }
+                <ShiftStatusBanner
+                    cancelConfirm={{
+                        confirmLabel: 'Cancel offer',
+                        description: (
+                            <>
+                                You’ll keep <strong>{title}</strong>
+                                {fullTime ? ` (${fullTime})` : ''} on your schedule and remove it
+                                from open cover.
+                            </>
+                        ),
+                        title: 'Cancel shift offer?',
+                    }}
+                    cancelToast={{
+                        key: `shift-offer-${assignmentId}`,
+                        message: 'Shift offer cancelled',
+                    }}
+                    description={isPendingOffer
+                        ? 'A lead will reach out soon. You’re still expected to work this shift ' +
+                            'until it’s reassigned.'
+                        : 'Your shift is open for cover, but you’re still expected to work it ' +
+                            'until someone claims it.'}
+                    heading={isPendingOffer ? 'Waiting for lead approval' : 'Open for cover'}
+                    icon={isPendingOffer
+                        ? <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />
+                        : <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} />}
+                    onCancel={cancelShiftOffer.bind(
+                        null, { event: eventSlug, scheduleId: assignmentId })}
+                    share={!isPendingOffer ? {
+                        copyPrefix: offerShareMessage,
+                        errorMessage: 'Unable to share this shift automatically.',
+                        text: offerShareMessage,
+                        title: `Cover needed: ${title}`,
+                        url: getSchedulePath(eventSlug, '/schedule/open'),
+                    } : undefined}
+                    tone="warning" /> }
             { isSelf && !!pendingSwap &&
-                <VolunteerShiftSwapBanner
-                    eventSlug={eventSlug}
-                    pendingSwap={pendingSwap} /> }
+                <ShiftStatusBanner
+                    cancelConfirm={{
+                        confirmLabel: 'Cancel invite',
+                        description: (
+                            <>
+                                Your swap link with <strong>{pendingSwap.targetName}</strong> will
+                                stop working and neither schedule will change.
+                            </>
+                        ),
+                        title: 'Cancel swap invite?',
+                    }}
+                    cancelToast={{
+                        key: `shift-swap-${pendingSwap.swapId}`,
+                        message: 'Swap invite cancelled',
+                    }}
+                    description={`Trading for ${pendingSwap.targetShiftLabel}. Until they accept, ` +
+                        'this shift is still yours.'}
+                    heading={`Swap invite pending with ${pendingSwap.targetName}`}
+                    icon={ <SwapHorizIcon fontSize="small" sx={{ flexShrink: 0, mt: 0.125 }} /> }
+                    onCancel={cancelShiftSwap.bind(
+                        null, { event: eventSlug, swapId: pendingSwap.swapId })}
+                    share={{
+                        text: `Trading for ${pendingSwap.targetShiftLabel}`,
+                        title: `Shift swap with ${pendingSwap.targetName}`,
+                        url: pendingSwap.swapUrl,
+                    }}
+                    tone="accent" /> }
         </Stack>
     );
 }
