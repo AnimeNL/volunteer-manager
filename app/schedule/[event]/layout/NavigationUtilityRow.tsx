@@ -4,21 +4,17 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useState } from 'react';
 
 import type { ButtonBaseTypeMap, ExtendButtonBase } from '@mui/material/ButtonBase';
 import type { Theme } from '@mui/material/styles';
-import Box from '@mui/material/Box';
 import ButtonBase from '@mui/material/ButtonBase';
 import MapIcon from '@mui/icons-material/Map';
 import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
 import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
 import Stack from '@mui/material/Stack';
-import Tooltip from '@mui/material/Tooltip';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
-import { EmergencyContactDialog } from '../components/EventBannerChrome';
 import { getSchedulePath, isNavigationPathActive } from '../lib/navigationTypes';
 import { mixColor, omitProps } from '../lib/scheduleStyles';
 
@@ -28,27 +24,24 @@ interface NavigationUtilityRowProps {
     emergencyHref?: string;
     eventSlug: string;
     hasMap: boolean;
-    onHelpAction?: () => void;
+    onHelpAction: () => void;
     onNavigate?: () => void;
     relativePathname: string;
-    variant: 'sheet' | 'sidebar';
 }
 
 /**
- * Shared 2-pill utility row (`[Map | Help]`) rendered as a tonal dock on desktop and at the top of
- * the mobile More bottom sheet. Expands a single pill to full width when only one is configured.
+ * Shared 2-pill utility row (`[Map | Help]`) rendered at the top of the mobile More bottom sheet.
+ * Expands a single pill to full width when only one is configured.
  */
 export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
     const {
-        emergencyHref, eventSlug, hasMap, onHelpAction, onNavigate, relativePathname, variant,
+        emergencyHref, eventSlug, hasMap, onHelpAction, onNavigate, relativePathname,
     } = props;
-    const [ helpOpen, setHelpOpen ] = useState<boolean>(false);
 
     if (!hasMap && !emergencyHref)
         return null;
 
     const isMapActive = isNavigationPathActive(relativePathname, '/map');
-    const isSheet = variant === 'sheet';
 
     const mapPill = hasMap ? (
         <UtilityPill
@@ -58,7 +51,6 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
             component={Link}
             href={getSchedulePath(eventSlug, '/map')}
             onClick={onNavigate}
-            sheet={isSheet}
             tone="map">
             { isMapActive && <MapIcon fontSize="small" /> }
             { !isMapActive && <MapOutlinedIcon fontSize="small" /> }
@@ -71,11 +63,9 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
 
     const helpPill = emergencyHref ? (
         <UtilityPill
-            aria-expanded={!onHelpAction ? helpOpen : undefined}
             aria-haspopup="dialog"
             aria-label="Need help? Emergency contact"
-            onClick={() => onHelpAction ? onHelpAction() : setHelpOpen(true)}
-            sheet={isSheet}
+            onClick={onHelpAction}
             tone="help"
             type="button">
             <PhoneInTalkIcon fontSize="small" />
@@ -85,55 +75,13 @@ export function NavigationUtilityRow(props: NavigationUtilityRowProps) {
         </UtilityPill>
     ) : null;
 
-    if (isSheet) {
-        return (
-            <Stack aria-label="Quick actions" direction="row" role="region" spacing={1}>
-                {mapPill}
-                {helpPill}
-            </Stack>
-        );
-    }
-
     return (
-        <>
-            <Box aria-label="Quick actions" role="region">
-                <Typography color="textSecondary" component="div"
-                            sx={{ letterSpacing: '0.06em', mb: 0.5, px: 1 }} variant="overline">
-                    Quick actions
-                </Typography>
-                <SidebarUtilityDock>
-                    { !!mapPill && <Tooltip title="Festival map">{mapPill}</Tooltip> }
-                    { !!helpPill && <Tooltip title="Emergency contact">{helpPill}</Tooltip> }
-                </SidebarUtilityDock>
-            </Box>
-
-            { !!emergencyHref && !onHelpAction &&
-                <EmergencyContactDialog
-                    emergencyHref={emergencyHref}
-                    onClose={() => setHelpOpen(false)}
-                    open={helpOpen} /> }
-        </>
+        <Stack aria-label="Quick actions" direction="row" role="region" spacing={1}>
+            {mapPill}
+            {helpPill}
+        </Stack>
     );
 }
-
-const SidebarUtilityDock = styled(Box)(({ theme }) => {
-    const palette = (theme.vars || theme).palette;
-
-    return {
-        alignItems: 'center',
-        backgroundColor: palette.m3.dock,
-        borderRadius: kPillBorderRadius,
-        boxShadow:
-            `0 1px 2px ${mixColor(palette.common.black, 6)}, ` +
-            `inset 0 0 0 1px ${mixColor(palette.text.primary, 6)}`,
-        display: 'flex',
-        gap: theme.spacing(0.625),
-        padding: theme.spacing(0.625),
-        ...theme.applyStyles('dark', {
-            boxShadow: `inset 0 0 0 1px ${mixColor(palette.common.white, 7)}`,
-        }),
-    };
-});
 
 function tonalPill(theme: Theme, color: string, lightPct: number, darkPct: number) {
     const dock = (theme.vars || theme).palette.m3.dock;
@@ -150,8 +98,8 @@ function tonalPill(theme: Theme, color: string, lightPct: number, darkPct: numbe
 }
 
 const UtilityPill = styled(ButtonBase, {
-    shouldForwardProp: omitProps('active', 'sheet', 'tone'),
-})<{ active?: boolean; sheet?: boolean; tone: 'help' | 'map' }>(({ theme }) => {
+    shouldForwardProp: omitProps('active', 'tone'),
+})<{ active?: boolean; tone: 'help' | 'map' }>(({ theme }) => {
     const palette = (theme.vars || theme).palette;
     const activeMapStyle = {
         backgroundColor: palette.primary.main,
@@ -166,8 +114,8 @@ const UtilityPill = styled(ButtonBase, {
         borderRadius: kPillBorderRadius,
         display: 'inline-flex',
         flex: '1 1 0',
-        gap: theme.spacing(0.75),
-        height: 36,
+        gap: theme.spacing(1),
+        height: 44,
         justifyContent: 'center',
         minWidth: 0,
         paddingInline: theme.spacing(1.5),
@@ -181,7 +129,6 @@ const UtilityPill = styled(ButtonBase, {
             '&:active': { transform: 'none' },
         },
         variants: [
-            { props: { sheet: true }, style: { gap: theme.spacing(1), height: 44 } },
             { props: { tone: 'map' }, style: tonalPill(theme, palette.primary.main, 12, 16) },
             {
                 props: { active: true, tone: 'map' },
@@ -190,5 +137,4 @@ const UtilityPill = styled(ButtonBase, {
             { props: { tone: 'help' }, style: tonalPill(theme, palette.error.main, 13, 18) },
         ],
     };
-}) as ExtendButtonBase<
-    ButtonBaseTypeMap<{ active?: boolean; sheet?: boolean; tone: 'help' | 'map' }>>;
+}) as ExtendButtonBase<ButtonBaseTypeMap<{ active?: boolean; tone: 'help' | 'map' }>>;

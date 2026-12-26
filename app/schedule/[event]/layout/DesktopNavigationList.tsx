@@ -4,13 +4,13 @@
 'use client';
 
 import Link from '@app/LinkProxy';
-import { useId, useSyncExternalStore } from 'react';
+import { useId, useState, useSyncExternalStore } from 'react';
 import { usePathname } from 'next/navigation';
 
 import AccessTimeIcon from '@mui/icons-material/AccessTime';
 import Box from '@mui/material/Box';
+import ButtonBase from '@mui/material/ButtonBase';
 import Collapse from '@mui/material/Collapse';
-import Divider from '@mui/material/Divider';
 import EventNoteIcon from '@mui/icons-material/EventNote';
 import EventNoteOutlinedIcon from '@mui/icons-material/EventNoteOutlined';
 import HomeIcon from '@mui/icons-material/Home';
@@ -19,17 +19,25 @@ import IconButton from '@mui/material/IconButton';
 import List from '@mui/material/List';
 import ListItem from '@mui/material/ListItem';
 import ListItemText from '@mui/material/ListItemText';
+import MapIcon from '@mui/icons-material/Map';
+import MapOutlinedIcon from '@mui/icons-material/MapOutlined';
+import PhoneInTalkIcon from '@mui/icons-material/PhoneInTalk';
+import Typography from '@mui/material/Typography';
+import { styled } from '@mui/material/styles';
 
 import type { NavigationData, NavigationShiftStatus } from '../lib/navigationTypes';
 import { Badge } from '../components/Badge';
+import { EmergencyContactDialog } from '../components/EventBannerChrome';
 import { ExpandChevron } from '../components/ScheduleRowPrimitives';
 import { NavigationLink, NavigationPill, SecondaryNavigationItems,
     kShiftStatusStyles } from './NavigationItem';
-import { NavigationUtilityRow } from './NavigationUtilityRow';
 import { getRelativeNavigationPath, getSchedulePath, isExpandableNavigationPathActive,
     isNavigationPathActive, isScheduleNavigationPath,
     kEventsNavigationSegments } from '../lib/navigationTypes';
+import { mixColor } from '../lib/scheduleStyles';
 import { pluralize } from '../lib/format';
+
+import { kPillBorderRadius } from '../Constants';
 
 const kEventsExpandedStorageKey = 'schedule-nav-expand-events';
 const kEventsExpandedListeners = new Set<() => void>();
@@ -72,26 +80,17 @@ const kDesktopShiftLabels: Record<NavigationShiftStatus, string> = {
 };
 
 /**
- * Route-aware desktop sidebar list rendering the quick-actions utility dock above Overview and
- * volunteer-specific navigation items.
+ * Route-aware desktop sidebar list rendering primary and volunteer-specific navigation items, with
+ * an optional emergency “Need help?” pill at the bottom of the menu list.
  */
 export function DesktopNavigationList(props: { data?: NavigationData; eventSlug: string }) {
     const { data, eventSlug } = props;
     const relativePathname = getRelativeNavigationPath(usePathname(), eventSlug);
-    const hasUtilityRow = !!data && (data.hasMap || !!data.emergencyHref);
+    const [ helpOpen, setHelpOpen ] = useState<boolean>(false);
+    const emergencyHref = data?.emergencyHref;
 
     return (
         <Box>
-            { hasUtilityRow &&
-                <>
-                    <NavigationUtilityRow
-                        emergencyHref={data.emergencyHref}
-                        eventSlug={data.eventSlug}
-                        hasMap={data.hasMap}
-                        relativePathname={relativePathname}
-                        variant="sidebar" />
-                    <Divider sx={{ my: 1.25 }} />
-                </> }
             <Box aria-label="Primary navigation" component="nav">
                 <List disablePadding>
                     <NavigationLink
@@ -106,6 +105,24 @@ export function DesktopNavigationList(props: { data?: NavigationData; eventSlug:
                             relativePathname={relativePathname} /> }
                 </List>
             </Box>
+            { !!emergencyHref &&
+                <Box sx={{ mt: 1.5 }}>
+                    <HelpFooterButton
+                        aria-expanded={helpOpen}
+                        aria-haspopup="dialog"
+                        aria-label="Need help? Emergency contact"
+                        onClick={() => setHelpOpen(true)}
+                        type="button">
+                        <PhoneInTalkIcon fontSize="small" />
+                        <Typography component="span" noWrap sx={{ fontWeight: 600 }} variant="body2">
+                            Need help?
+                        </Typography>
+                    </HelpFooterButton>
+                    <EmergencyContactDialog
+                        emergencyHref={emergencyHref}
+                        onClose={() => setHelpOpen(false)}
+                        open={helpOpen} />
+                </Box> }
         </Box>
     );
 }
@@ -229,7 +246,48 @@ function VolunteerNavigationItems(props: { data: NavigationData; relativePathnam
                     </Collapse>
                 </> }
 
+            { data.hasMap &&
+                <NavigationLink
+                    activeIcon={ <MapIcon fontSize="small" /> }
+                    href={getSchedulePath(eventSlug, '/map')}
+                    icon={ <MapOutlinedIcon fontSize="small" /> }
+                    label="Festival map"
+                    selected={isNavigationPathActive(relativePathname, '/map')} /> }
+
             <SecondaryNavigationItems data={data} relativePathname={relativePathname} />
         </>
     );
 }
+
+const HelpFooterButton = styled(ButtonBase)(({ theme }) => {
+    const palette = (theme.vars || theme).palette;
+    const errorColor = palette.error.main;
+
+    return {
+        alignItems: 'center',
+        backgroundColor: mixColor(errorColor, 11, palette.background.default),
+        borderRadius: kPillBorderRadius,
+        color: errorColor,
+        display: 'flex',
+        gap: theme.spacing(2),
+        justifyContent: 'flex-start',
+        minHeight: 38,
+        paddingBlock: theme.spacing(0.5),
+        paddingInline: theme.spacing(2),
+        transition: theme.transitions.create([ 'background-color', 'transform' ], {
+            duration: theme.transitions.duration.shortest,
+        }),
+        width: '100%',
+        '&:hover': { backgroundColor: mixColor(errorColor, 19, palette.background.default) },
+        '&:focus-visible': { outline: `2px solid ${errorColor}`, outlineOffset: 2 },
+        '&:active': { transform: 'scale(0.98)' },
+        '@media (prefers-reduced-motion: reduce)': {
+            transition: 'none',
+            '&:active': { transform: 'none' },
+        },
+        ...theme.applyStyles('dark', {
+            backgroundColor: mixColor(errorColor, 15, palette.background.default),
+            '&:hover': { backgroundColor: mixColor(errorColor, 23, palette.background.default) },
+        }),
+    };
+});

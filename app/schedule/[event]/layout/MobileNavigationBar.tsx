@@ -195,8 +195,7 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
                                 hasMap={data.hasMap}
                                 onHelpAction={() => { closeMore(); setHelpOpen(true); }}
                                 onNavigate={closeMore}
-                                relativePathname={relativePathname}
-                                variant="sheet" />
+                                relativePathname={relativePathname} />
                             <Divider sx={{ my: 1 }} />
                         </> }
                     <List disablePadding>
