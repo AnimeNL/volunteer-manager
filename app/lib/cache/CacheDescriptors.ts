@@ -224,6 +224,11 @@ interface CacheDescriptorMap {
         Contents: any;  // ticket configurations or volunteer ticket details
     };
 
+    ScheduleChangeHistory: {
+        Parameters: number;  // eventId
+        Contents: any;  // cached ScheduleChangeHistoryEntry
+    };
+
     ScheduleLastSeen: {
         Parameters: undefined;
         Contents: Map<number, number>;  // userId -> lastSeenMs
@@ -797,6 +802,25 @@ export const kCacheDescriptor: { [k in CacheType]: CacheDescriptor<k> } = {
                     cache.delete({ eventId });
                 else
                     cache.clear();
+            },
+        },
+    },
+
+    ScheduleChangeHistory: {
+        name: 'ScheduleChangeHistory',
+        description: 'Recent schedule logs and snapshots per event for volunteer diffing.',
+        type: 'ttl',
+        ttl: 3600,
+        maxSize: 10,
+        invalidation: {
+            'event': (cache, { eventId }) => {
+                if (eventId !== undefined) cache.delete(eventId);
+            },
+            'event.schedule': (cache, { eventId }) => {
+                if (eventId !== undefined) cache.delete(eventId);
+            },
+            'event.shifts': (cache, { eventId }) => {
+                if (eventId !== undefined) cache.delete(eventId);
             },
         },
     },
