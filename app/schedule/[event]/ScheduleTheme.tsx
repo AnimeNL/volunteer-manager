@@ -24,15 +24,11 @@ import WarningAmberOutlinedIcon from '@mui/icons-material/WarningAmberOutlined';
 import { ThemeProvider, createTheme, styled, useColorScheme } from '@mui/material/styles';
 
 import type { M3ColorScheme, M3TonalPalette } from './lib/m3ColorScheme';
-import { mixColor } from './lib/scheduleStyles';
+import { kReducedMotionNone, mixColor } from './lib/scheduleStyles';
 
 import { kCardBorderRadiusPx, kDesktopBreakpointPx, kIconBadgeSmBorderRadiusPx,
     kMobileNavigationClearance, kPillBorderRadius, type M3TileAccentKey } from './Constants';
 
-/**
- * Subset of M3 tonal tokens exposed on `theme.palette.m3` (tokens without standard MUI palette
- * equivalents).
- */
 type ScheduleM3Palette = Pick<
     M3TonalPalette,
     | 'ambientGlow'
@@ -62,40 +58,18 @@ declare module '@mui/material/Chip' {
     }
 }
 
-/**
- * The Inter font, loaded through Next.js' font stack, matching the administration panel.
- */
 const kInterFont = Inter({
     subsets: [ 'latin' ],
     display: 'swap',
     fallback: [ 'Roboto', 'Helvetica', 'Arial', 'sans-serif' ],
 });
 
-/**
- * Props accepted by the <ScheduleTheme> component.
- */
 interface ScheduleThemeProps {
-    /**
-     * Per-request CSP nonce forwarded to `<InitColorSchemeScript />`.
-     */
     nonce?: string;
-
-    /**
-     * Precomputed Material Design 3 tonal palettes derived from `themeColor`.
-     */
     scheme: M3ColorScheme;
-
-    /**
-     * Primary hex colour from the `theme-color` setting used to memoise the theme across renders.
-     */
     themeColor: string;
 }
 
-/**
- * `localStorage` key storing the user's colour-scheme override for the schedule portal, kept
- * separate from the administration panel's default `mui-mode` key so the schedule can default to
- * dark mode independently.
- */
 const kModeStorageKey = 'schedule-mode';
 
 /**
@@ -113,24 +87,15 @@ export function ScheduleTheme(props: React.PropsWithChildren<ScheduleThemeProps>
                 <CssBaseline />
                 <ScheduleThemeColorSync darkColor={scheme.dark.shell}
                                         lightColor={scheme.light.shell} />
-                <ScheduleBackground>
-                    {props.children}
-                </ScheduleBackground>
+                <ScheduleBackground>{props.children}</ScheduleBackground>
             </ThemeProvider>
         </>
     );
 }
 
-/**
- * Attribute marking the client-managed `<meta name="theme-color">` override tag.
- */
 const kThemeColorOverrideAttr = 'data-schedule-theme-color';
 const kThemeColorMetaSelector = `meta[name="theme-color"][${kThemeColorOverrideAttr}]`;
 
-/**
- * Keeps `<meta name="theme-color">` aligned with the active colour scheme, including Light / System
- * overrides chosen in the account menu.
- */
 function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }) {
     const { mode, systemMode } = useColorScheme();
 
@@ -140,7 +105,6 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
 
     useEffect(() => {
         const resolvedMode = mode === 'system' ? systemMode : mode;
-
         if (resolvedMode !== 'dark' && resolvedMode !== 'light') {
             document.head.querySelector(kThemeColorMetaSelector)?.remove();
             return;
@@ -153,73 +117,50 @@ function ScheduleThemeColorSync(props: { darkColor: string; lightColor: string }
             meta.setAttribute(kThemeColorOverrideAttr, 'true');
             document.head.prepend(meta);
         }
-
         meta.content = resolvedMode === 'dark' ? props.darkColor : props.lightColor;
     }, [ mode, systemMode, props.darkColor, props.lightColor ]);
 
     return null;
 }
 
-/**
- * Maps an M3 tonal palette into a MUI colour-scheme palette definition.
- */
 function createSchemePalette(palette: M3TonalPalette, dark: boolean): PaletteOptions {
     const errorMain = dark ? '#f09494' : '#c62828';
+    const {
+        ambientGlow, ambientGlowSoft, card, dock, dockActive, floatingNav, onPrimary,
+        onSecondaryContainer, onSurface, onSurfaceVariant, outlineVariant, primary,
+        secondaryContainer, sheet, shell, tileAccentA, tileAccentB, tileAccentC, tileAccentD,
+        tileAccentE, tileAccentF, treeLine,
+    } = palette;
 
     return {
         action: {
             hover: dark ? 'rgba(255, 255, 255, 0.09)' : 'rgba(0, 0, 0, 0.08)',
             hoverOpacity: dark ? 0.12 : 0.10,
         },
-        background: {
-            default: palette.shell,
-            paper: palette.card,
-        },
-        divider: palette.outlineVariant,
-        error: {
-            contrastText: dark ? '#4d0808' : '#ffffff',
-            dark: '#ba1a1a',
-            main: errorMain,
-        },
-        info: {
-            main: dark ? '#94c0f7' : '#1565c0',
-        },
+        background: { default: shell, paper: card },
+        divider: outlineVariant,
+        error: { contrastText: dark ? '#4d0808' : '#ffffff', dark: '#ba1a1a', main: errorMain },
+        info: { main: dark ? '#94c0f7' : '#1565c0' },
         m3: {
-            ambientGlow: palette.ambientGlow,
-            ambientGlowSoft: palette.ambientGlowSoft,
-            dock: palette.dock,
-            dockActive: palette.dockActive,
-            errorCard: mixColor(errorMain, dark ? 22 : 16, palette.sheet),
-            floatingNav: palette.floatingNav,
-            sheet: palette.sheet,
-            tileAccentA: palette.tileAccentA,
-            tileAccentB: palette.tileAccentB,
-            tileAccentC: palette.tileAccentC,
-            tileAccentD: palette.tileAccentD,
-            tileAccentE: palette.tileAccentE,
-            tileAccentF: palette.tileAccentF,
-            treeLine: palette.treeLine,
+            ambientGlow, ambientGlowSoft, dock, dockActive,
+            errorCard: mixColor(errorMain, dark ? 22 : 16, sheet),
+            floatingNav, sheet, tileAccentA, tileAccentB, tileAccentC, tileAccentD,
+            tileAccentE, tileAccentF, treeLine,
         },
-        primary: {
-            contrastText: palette.onPrimary,
-            main: palette.primary,
-        },
-        secondary: {
-            contrastText: palette.onSecondaryContainer,
-            main: palette.secondaryContainer,
-        },
-        success: {
-            main: dark ? '#8fd496' : '#2a7033',
-        },
-        text: {
-            primary: palette.onSurface,
-            secondary: palette.onSurfaceVariant,
-        },
-        warning: {
-            main: dark ? '#d9b87c' : '#8c5a12',
-        },
+        primary: { contrastText: onPrimary, main: primary },
+        secondary: { contrastText: onSecondaryContainer, main: secondaryContainer },
+        success: { main: dark ? '#8fd496' : '#2a7033' },
+        text: { primary: onSurface, secondary: onSurfaceVariant },
+        warning: { main: dark ? '#d9b87c' : '#8c5a12' },
     } as PaletteOptions;
 }
+
+const kAlertTitleColorClasses = [
+    [ 'error', alertClasses.colorError ],
+    [ 'info', alertClasses.colorInfo ],
+    [ 'success', alertClasses.colorSuccess ],
+    [ 'warning', alertClasses.colorWarning ],
+] as const;
 
 const kThemeComponents: Partial<Components<Theme>> = {
     MuiAlert: {
@@ -241,9 +182,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
                     borderRadius: theme.shape.borderRadius,
                     color: palette.text.primary,
                     padding: theme.spacing(1.5),
-                    [`&:has(.${alertTitleClasses.root})`]: {
-                        alignItems: 'flex-start',
-                    },
+                    [`&:has(.${alertTitleClasses.root})`]: { alignItems: 'flex-start' },
                     ...theme.applyStyles('dark', {
                         backgroundColor: mixColor(palette[severity].main, 24, palette.m3.sheet),
                     }),
@@ -278,59 +217,41 @@ const kThemeComponents: Partial<Components<Theme>> = {
     },
     MuiAlertTitle: {
         styleOverrides: {
-            root: ({ theme }) => ({
-                ...theme.typography.subtitle2,
-                marginBottom: theme.spacing(0.25),
-                marginTop: 0,
-                [`.${alertClasses.standard}.${alertClasses.colorError} &`]: {
-                    color: (theme.vars || theme).palette.error.main,
-                },
-                [`.${alertClasses.standard}.${alertClasses.colorInfo} &`]: {
-                    color: (theme.vars || theme).palette.info.main,
-                },
-                [`.${alertClasses.standard}.${alertClasses.colorSuccess} &`]: {
-                    color: (theme.vars || theme).palette.success.main,
-                },
-                [`.${alertClasses.standard}.${alertClasses.colorWarning} &`]: {
-                    color: (theme.vars || theme).palette.warning.main,
-                },
-            }),
+            root: ({ theme }) => {
+                const palette = (theme.vars || theme).palette;
+                return {
+                    ...theme.typography.subtitle2,
+                    marginBottom: theme.spacing(0.25),
+                    marginTop: 0,
+                    ...Object.fromEntries(kAlertTitleColorClasses.map(([ severity, cls ]) => [
+                        `.${alertClasses.standard}.${cls} &`, { color: palette[severity].main },
+                    ])),
+                };
+            },
         },
     },
     MuiButton: {
-        defaultProps: {
-            disableElevation: true,
-        },
+        defaultProps: { disableElevation: true },
         styleOverrides: {
             root: {
                 borderRadius: kPillBorderRadius,
                 fontWeight: 600,
                 textTransform: 'none',
                 transition: 'transform 120ms cubic-bezier(0.2, 0, 0, 1)',
-                '&:active': {
-                    transform: 'scale(0.98)',
-                },
+                '&:active': { transform: 'scale(0.98)' },
                 '@media (prefers-reduced-motion: reduce)': {
                     transition: 'none',
-                    '&:active': {
-                        transform: 'none',
-                    },
+                    '&:active': { transform: 'none' },
                 },
             },
         },
     },
-    MuiCard: {
-        defaultProps: {
-            elevation: 0,
-        },
-    },
+    MuiCard: { defaultProps: { elevation: 0 } },
     MuiCardContent: {
         styleOverrides: {
             root: ({ theme }) => ({
                 padding: theme.spacing(1.5),
-                '&:last-child': {
-                    paddingBottom: theme.spacing(1.5),
-                },
+                '&:last-child': { paddingBottom: theme.spacing(1.5) },
             }),
         },
     },
@@ -352,8 +273,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
                                 height: 19,
                                 minWidth: 20,
                                 [`& .${chipClasses.label}`]: {
-                                    paddingLeft: theme.spacing(0.625),
-                                    paddingRight: theme.spacing(0.625),
+                                    paddingInline: theme.spacing(0.625),
                                 },
                                 [`& .${chipClasses.icon}`]: {
                                     fontSize: 'inherit',
@@ -363,28 +283,10 @@ const kThemeComponents: Partial<Components<Theme>> = {
                             },
                         },
                         {
-                            props: { color: 'primary', variant: 'filled' },
-                            style: {
-                                backgroundColor: palette.primary.main,
-                                color: palette.primary.contrastText,
-                                fontWeight: 700,
-                            },
-                        },
-                        {
-                            props: { color: 'secondary', variant: 'filled' },
-                            style: {
-                                backgroundColor: palette.secondary.main,
-                                color: palette.secondary.contrastText,
-                            },
-                        },
-                        {
                             props: { variant: 'tonal' },
                             style: {
                                 lineHeight: 1,
-                                [`& .${chipClasses.label}`]: {
-                                    paddingLeft: theme.spacing(1),
-                                    paddingRight: theme.spacing(1),
-                                },
+                                [`& .${chipClasses.label}`]: { paddingInline: theme.spacing(1) },
                                 [`& .${chipClasses.icon}`]: {
                                     color: 'inherit',
                                     fontSize: 'inherit',
@@ -405,7 +307,8 @@ const kThemeComponents: Partial<Components<Theme>> = {
                                 props: { color, variant: 'tonal' as const },
                                 style: {
                                     backgroundColor: mixColor(palette[color].main, 15),
-                                    boxShadow: `inset 0 0 0 1px ${mixColor(palette[color].main, 24)}`,
+                                    boxShadow:
+                                        `inset 0 0 0 1px ${mixColor(palette[color].main, 24)}`,
                                     color: palette[color].main,
                                     ...theme.applyStyles('dark', {
                                         backgroundColor: mixColor(palette[color].main, 20),
@@ -420,24 +323,17 @@ const kThemeComponents: Partial<Components<Theme>> = {
                                 backgroundColor: mixColor(palette.primary.main, 14),
                                 boxShadow: 'none',
                                 height: 24,
-                                paddingLeft: theme.spacing(0.625),
-                                paddingRight: theme.spacing(0.625),
-                                '&:hover': {
-                                    backgroundColor: mixColor(palette.primary.main, 22),
-                                },
+                                paddingInline: theme.spacing(0.625),
+                                '&:hover': { backgroundColor: mixColor(palette.primary.main, 22) },
                                 [`& .${chipClasses.label}`]: {
-                                    paddingLeft: theme.spacing(0.625),
-                                    paddingRight: theme.spacing(0.625),
+                                    paddingInline: theme.spacing(0.625),
                                 },
                             },
                         },
                     ],
                 };
             },
-            label: ({ theme }) => ({
-                paddingLeft: theme.spacing(0.75),
-                paddingRight: theme.spacing(0.75),
-            }),
+            label: ({ theme }) => ({ paddingInline: theme.spacing(0.75) }),
         },
     },
     MuiCssBaseline: {
@@ -446,20 +342,16 @@ const kThemeComponents: Partial<Components<Theme>> = {
 
             return {
                 [theme.breakpoints.up('md')]: {
-                    // Reserve symmetrical desktop scrollbar gutters so toggling between short and tall
-                    // views never resizes or shifts the centred shell. Keep them active when MUI
-                    // locks body scroll, neutralise MUI's redundant body padding, and dim the root
-                    // gutter background in sync with visible modal backdrops so no un-dimmed strips
-                    // show.
+                    // Reserve symmetrical desktop scrollbar gutters so toggling between short and
+                    // tall views never resizes or shifts the centred shell, and dim them in sync
+                    // with modal backdrops so no un-dimmed strips show.
                     html: {
                         backgroundColor: palette.background.default,
                         scrollbarGutter: 'stable both-edges',
                         transition: theme.transitions.create('background-color', {
                             duration: theme.transitions.duration.leavingScreen,
                         }),
-                        '@media (prefers-reduced-motion: reduce)': {
-                            transition: 'none',
-                        },
+                        ...kReducedMotionNone,
                     },
                     [`html:has(.${backdropClasses.root}:not(.${backdropClasses.invisible})` +
                         '[style*="opacity: 1"])']: {
@@ -467,9 +359,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
                             mixColor(palette.common.black, 50, palette.background.default),
                         transitionDuration: `${theme.transitions.duration.enteringScreen}ms`,
                     },
-                    body: {
-                        paddingRight: '0 !important',
-                    },
+                    body: { paddingRight: '0 !important' },
                 },
             };
         },
@@ -484,25 +374,14 @@ const kThemeComponents: Partial<Components<Theme>> = {
         },
     },
     MuiDialogActions: {
-        styleOverrides: {
-            root: ({ theme }) => ({
-                padding: theme.spacing(0, 3, 2.5),
-            }),
-        },
+        styleOverrides: { root: ({ theme }) => ({ padding: theme.spacing(0, 3, 2.5) }) },
     },
     MuiDialogContent: {
-        styleOverrides: {
-            root: ({ theme }) => ({
-                padding: theme.spacing(1, 3, 2),
-            }),
-        },
+        styleOverrides: { root: ({ theme }) => ({ padding: theme.spacing(1, 3, 2) }) },
     },
     MuiDialogTitle: {
         styleOverrides: {
-            root: ({ theme }) => ({
-                ...theme.typography.h6,
-                padding: theme.spacing(2.5, 3, 1.25),
-            }),
+            root: ({ theme }) => ({ ...theme.typography.h6, padding: theme.spacing(2.5, 3, 1.25) }),
         },
     },
     MuiDrawer: {
@@ -516,34 +395,18 @@ const kThemeComponents: Partial<Components<Theme>> = {
         },
     },
     MuiInputBase: {
-        styleOverrides: {
-            sizeSmall: ({ theme }) => ({
-                ...theme.typography.body2,
-            }),
-        },
+        styleOverrides: { sizeSmall: ({ theme }) => ({ ...theme.typography.body2 }) },
     },
     MuiLinearProgress: {
         styleOverrides: {
-            bar: {
-                borderRadius: kPillBorderRadius,
-            },
-            root: {
-                borderRadius: kPillBorderRadius,
-            },
+            bar: { borderRadius: kPillBorderRadius },
+            root: { borderRadius: kPillBorderRadius },
         },
     },
-    MuiListItemIcon: {
-        styleOverrides: {
-            root: {
-                minWidth: 36,
-            },
-        },
-    },
+    MuiListItemIcon: { styleOverrides: { root: { minWidth: 36 } } },
     MuiMenu: {
         styleOverrides: {
-            list: {
-                padding: 0,
-            },
+            list: { padding: 0 },
             paper: ({ theme }) => ({
                 backgroundColor: (theme.vars || theme).palette.m3.dock,
                 borderRadius: 24,
@@ -561,50 +424,32 @@ const kThemeComponents: Partial<Components<Theme>> = {
                     borderRadius: kPillBorderRadius,
                     minHeight: 38,
                     paddingInline: theme.spacing(1.5),
-                    [`& + .${dividerClasses.root}`]: {
-                        marginBottom: theme.spacing(0.5),
-                        marginTop: theme.spacing(0.5),
-                    },
+                    [`& + .${dividerClasses.root}`]: { marginBlock: theme.spacing(0.5) },
                     [`&.${menuItemClasses.selected}`]: {
                         backgroundColor: palette.secondary.main,
                         color: palette.secondary.contrastText,
                         fontWeight: 600,
                         '&:hover': {
-                            backgroundColor:
-                                mixColor(palette.secondary.main, 88, palette.secondary.contrastText),
+                            backgroundColor: mixColor(
+                                palette.secondary.main, 88, palette.secondary.contrastText),
                         },
                     },
                 };
             },
         },
     },
-    MuiPaper: {
-        styleOverrides: {
-            root: {
-                backgroundImage: 'none',
-            },
-        },
-    },
+    MuiPaper: { styleOverrides: { root: { backgroundImage: 'none' } } },
     MuiSnackbar: {
         styleOverrides: {
             root: ({ ownerState, theme }) => ownerState.anchorOrigin?.vertical === 'top' ? {} : {
-                [theme.breakpoints.down('md')]: {
-                    bottom: kMobileNavigationClearance,
-                },
-                [theme.breakpoints.up('md')]: {
-                    bottom: 24,
-                },
+                [theme.breakpoints.down('md')]: { bottom: kMobileNavigationClearance },
+                [theme.breakpoints.up('md')]: { bottom: 24 },
             },
         },
     },
     MuiSwitch: {
         styleOverrides: {
-            root: {
-                height: 28,
-                overflow: 'visible',
-                padding: 0,
-                width: 48,
-            },
+            root: { height: 28, overflow: 'visible', padding: 0, width: 48 },
             switchBase: ({ theme }) => {
                 const palette = (theme.vars || theme).palette;
 
@@ -632,11 +477,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
                             opacity: 1,
                         },
                     },
-                    [`&.${switchClasses.disabled}`]: {
-                        [`& + .${switchClasses.track}`]: {
-                            opacity: 0.45,
-                        },
-                    },
+                    [`&.${switchClasses.disabled} + .${switchClasses.track}`]: { opacity: 0.45 },
                 };
             },
             thumb: ({ theme }) => ({
@@ -647,9 +488,7 @@ const kThemeComponents: Partial<Components<Theme>> = {
                     duration: theme.transitions.duration.shorter,
                 }),
                 width: 16,
-                '@media (prefers-reduced-motion: reduce)': {
-                    transition: 'none',
-                },
+                ...kReducedMotionNone,
             }),
             track: ({ theme }) => {
                 const palette = (theme.vars || theme).palette;
@@ -662,18 +501,14 @@ const kThemeComponents: Partial<Components<Theme>> = {
                     transition: theme.transitions.create([ 'background-color', 'box-shadow' ], {
                         duration: theme.transitions.duration.shorter,
                     }),
-                    '@media (prefers-reduced-motion: reduce)': {
-                        transition: 'none',
-                    },
+                    ...kReducedMotionNone,
                 };
             },
         },
     },
     MuiTooltip: {
         styleOverrides: {
-            arrow: ({ theme }) => ({
-                color: (theme.vars || theme).palette.primary.main,
-            }),
+            arrow: ({ theme }) => ({ color: (theme.vars || theme).palette.primary.main }),
             tooltip: ({ theme }) => ({
                 backgroundColor: (theme.vars || theme).palette.primary.main,
                 color: (theme.vars || theme).palette.primary.contrastText,
@@ -685,36 +520,19 @@ const kThemeComponents: Partial<Components<Theme>> = {
 let kLastThemeColor: string | undefined;
 let kLastTheme: Theme | undefined;
 
-/**
- * Builds the SSR-safe Material Design 3 Expressive MUI theme configured with CSS variables and
- * `class`-based colour schemes so the App Shell prerenders cleanly on the server and pairs with
- * the root `<InitColorSchemeScript />`.
- */
 function createScheduleTheme(themeColor: string, scheme: M3ColorScheme): Theme {
     if (kLastThemeColor === themeColor && kLastTheme)
         return kLastTheme;
 
     const theme = createTheme({
-        breakpoints: {
-            values: {
-                xs: 0,
-                sm: 600,
-                md: kDesktopBreakpointPx,
-                lg: 1200,
-                xl: 1536,
-            },
-        },
+        breakpoints: { values: { xs: 0, sm: 600, md: kDesktopBreakpointPx, lg: 1200, xl: 1536 } },
         colorSchemes: {
             dark: { palette: createSchemePalette(scheme.dark, /* dark= */ true) },
             light: { palette: createSchemePalette(scheme.light, /* dark= */ false) },
         },
         components: kThemeComponents as Components<Theme>,
-        cssVariables: {
-            colorSchemeSelector: 'class',
-        },
-        shape: {
-            borderRadius: kCardBorderRadiusPx,
-        },
+        cssVariables: { colorSchemeSelector: 'class' },
+        shape: { borderRadius: kCardBorderRadiusPx },
         typography: {
             fontFamily: kInterFont.style.fontFamily,
             h6: { fontWeight: 600, lineHeight: 1.3 },
@@ -731,10 +549,6 @@ function createScheduleTheme(themeColor: string, scheme: M3ColorScheme): Theme {
     return theme;
 }
 
-/**
- * Full-viewport M3 tonal shell container with a subtle centred top ambient gradient that lightens
- * in dark mode and darkens in light mode via SSR-safe CSS variables.
- */
 const ScheduleBackground = styled(Box)(({ theme }) => {
     const palette = (theme.vars || theme).palette;
 
@@ -750,11 +564,6 @@ const ScheduleBackground = styled(Box)(({ theme }) => {
         flexDirection: 'column',
         height: '100dvh',
         overflow: 'hidden',
-
-        [theme.breakpoints.up('md')]: {
-            height: 'auto',
-            minHeight: '100dvh',
-            overflow: 'visible',
-        },
+        [theme.breakpoints.up('md')]: { height: 'auto', minHeight: '100dvh', overflow: 'visible' },
     };
 });
