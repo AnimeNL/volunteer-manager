@@ -64,8 +64,42 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
     const activeTab = getActiveMobileTab(relativePathname);
     const displayTab = moreOpen ? 'more' : activeTab;
     const pendingHelpRequests = data.pendingHelpRequests ?? 0;
+    const unreadDutyBook = data.unreadDutyBook ?? 0;
     const shiftStatus = data.shiftStatus;
     const shiftBadgeConfig = shiftStatus ? kMobileShiftBadgeConfig[shiftStatus] : undefined;
+
+    const moreDetailParts: string[] = [];
+    if (pendingHelpRequests > 0)
+        moreDetailParts.push(pluralize(pendingHelpRequests, 'pending help request'));
+    if (unreadDutyBook > 0) {
+        moreDetailParts.push(
+            pluralize(unreadDutyBook, 'unread duty book entry', 'unread duty book entries'));
+    }
+
+    const moreAriaLabel = moreDetailParts.length > 0
+        ? `More (${moreDetailParts.join(', ')})`
+        : undefined;
+
+    const moreBadge = pendingHelpRequests > 0 ? (
+        <Badge
+            animation="pulse"
+            count={pendingHelpRequests}
+            max={9}
+            severity="error"
+            surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
+            <AppsIcon fontSize="small" />
+        </Badge>
+    ) : unreadDutyBook > 0 ? (
+        <Badge
+            count={unreadDutyBook}
+            max={9}
+            severity={displayTab === 'more' ? 'primary' : 'secondary'}
+            surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
+            <AppsIcon fontSize="small" />
+        </Badge>
+    ) : (
+        <AppsIcon fontSize="small" />
+    );
 
     const tabs: {
         ariaLabel?: string;
@@ -109,19 +143,8 @@ function MobileNavigationBarContent(props: { data: SecondaryNavigationData }) {
         {
             id: 'more',
             label: 'More',
-            ariaLabel: pendingHelpRequests > 0
-                ? `More (${pluralize(pendingHelpRequests, 'pending help request')})`
-                : undefined,
-            icon: (
-                <Badge
-                    animation="pulse"
-                    count={pendingHelpRequests}
-                    max={9}
-                    severity="error"
-                    surface={displayTab === 'more' ? 'secondary' : 'floatingNav'}>
-                    <AppsIcon fontSize="small" />
-                </Badge>
-            ),
+            ariaLabel: moreAriaLabel,
+            icon: moreBadge,
         },
     ];
 
