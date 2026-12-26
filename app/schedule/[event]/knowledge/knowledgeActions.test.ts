@@ -8,7 +8,7 @@ describe('extractKnowledgeActions', () => {
         const input = [
             'Pick up your badge at the **Crew Desk**.',
             '',
-            '::button[Venue map]{type="map" url="/map"}',
+            '::button[Venue map]{type="map" url="./map"}',
             '::button[Directions]{type="location" url="https://www.maps.google.com/?q=AnimeCon"}',
         ].join('\n');
 
@@ -20,7 +20,7 @@ describe('extractKnowledgeActions', () => {
                 label: 'Venue map',
                 subtitle: 'Venue map',
                 type: 'map',
-                url: '/map',
+                url: './map',
             },
             {
                 external: true,
@@ -54,6 +54,8 @@ describe('extractKnowledgeActions', () => {
             '::button[Data]{type="link" url="data:text/html,<script>"}',
             '::button[ProtocolRelative]{type="link" url="//evil.example"}',
             '::button[Traversal]{type="link" url="/../admin"}',
+            '::button[DotTraversal]{type="link" url="./../admin"}',
+            '::button[DotProtocolRelative]{type="link" url=".//evil.example"}',
             '::button[RelativeDot]{type="link" url="../admin"}',
             '::button[MissingUrl]{type="map"}',
         ].join('\n');
@@ -67,9 +69,10 @@ describe('extractKnowledgeActions', () => {
         const input = [
             '::button[Call Ops]{type="PHONE" url="tel:+31612345678"}',
             '::button[Email Team]{type="email" url="mailto:crew@animecon.nl?subject=Help"}',
-            '::button[Ticket]{type="ticket" url="/ticket"}',
-            '::button[Schedule]{type="schedule" url="/schedule"}',
-            '::button[Info]{type="info" url="/hotel"}',
+            '::button[Ticket]{type="ticket" url="./ticket"}',
+            '::button[Schedule]{type="schedule" url="./schedule"}',
+            '::button[Info]{type="info" url="./hotel"}',
+            '::button[Availability]{type="schedule" url="/registration/{event}/application/availability"}',
             '::button[Custom]{type="unknown" url="https://animecon.nl" subtitle="Official site"}',
         ].join('\n');
 
@@ -95,21 +98,28 @@ describe('extractKnowledgeActions', () => {
                 label: 'Ticket',
                 subtitle: 'Your ticket',
                 type: 'ticket',
-                url: '/ticket',
+                url: './ticket',
             },
             {
                 external: false,
                 label: 'Schedule',
                 subtitle: 'Your schedule',
                 type: 'schedule',
-                url: '/schedule',
+                url: './schedule',
             },
             {
                 external: false,
                 label: 'Info',
                 subtitle: 'Your hotel room',
                 type: 'info',
-                url: '/hotel',
+                url: './hotel',
+            },
+            {
+                external: false,
+                label: 'Availability',
+                subtitle: 'Volunteer registration',
+                type: 'schedule',
+                url: '/registration/{event}/application/availability',
             },
             {
                 external: true,
@@ -123,15 +133,20 @@ describe('extractKnowledgeActions', () => {
 });
 
 describe('resolveKnowledgeActionHref', () => {
-    it('scopes relative portal paths to the active event while leaving external and explicit paths unchanged', () => {
-        expect(resolveKnowledgeActionHref('/map', '2026')).toBe('/schedule/2026/map');
-        expect(resolveKnowledgeActionHref('/map?location=42', '2026'))
-            .toBe('/schedule/2026/map?location=42');
-        expect(resolveKnowledgeActionHref('/schedule/2025/ticket', '2026'))
-            .toBe('/schedule/2025/ticket');
-        expect(resolveKnowledgeActionHref('https://maps.google.com/', '2026'))
+    it('resolves ./ relative to /schedule/<event>/, expands {event}, and leaves root/external paths intact', () => {
+        expect(resolveKnowledgeActionHref('./map', '2027')).toBe('/schedule/2027/map');
+        expect(resolveKnowledgeActionHref('./map?location=42', '2027'))
+            .toBe('/schedule/2027/map?location=42');
+        expect(resolveKnowledgeActionHref('./', '2027')).toBe('/schedule/2027');
+        expect(resolveKnowledgeActionHref('/registration/2027/application/availability', '2027'))
+            .toBe('/registration/2027/application/availability');
+        expect(resolveKnowledgeActionHref('/registration/{event}/application/availability', '2027'))
+            .toBe('/registration/2027/application/availability');
+        expect(resolveKnowledgeActionHref('/schedule/{event}/map', '2027'))
+            .toBe('/schedule/2027/map');
+        expect(resolveKnowledgeActionHref('https://maps.google.com/', '2027'))
             .toBe('https://maps.google.com/');
-        expect(resolveKnowledgeActionHref('tel:+31612345678', '2026'))
+        expect(resolveKnowledgeActionHref('tel:+31612345678', '2027'))
             .toBe('tel:+31612345678');
     });
 });

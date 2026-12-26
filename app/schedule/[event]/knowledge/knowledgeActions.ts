@@ -38,6 +38,7 @@ export interface KnowledgeAction {
 }
 
 const kDirectiveParser = unified().use(remarkParse).use(remarkDirective);
+const kEventPlaceholderPattern = /\{event\}/g;
 const kExternalProtocolPattern = /^https?:\/\//i;
 const kCollapseBlankLinesPattern = /\r?\n(?:[ \t]*\r?\n){2,}/g;
 const kPathTraversalPattern = /(?:^|\/)\.\.(?:\/|$)/;
@@ -45,7 +46,7 @@ const kSchedulePrefixPattern = /^\/schedule\/[^/]+/;
 const kWhitespacePattern = /\s+/g;
 const kWwwPrefixPattern = /^www\./i;
 
-const kInternalRouteSubtitles: readonly [ prefix: string, label: string ][] = [
+const kScheduleRouteSubtitles: readonly [ prefix: string, label: string ][] = [
     [ '/map', 'Venue map' ],
     [ '/ticket', 'Your ticket' ],
     [ '/hotel', 'Your hotel room' ],
@@ -58,10 +59,22 @@ const kInternalRouteSubtitles: readonly [ prefix: string, label: string ][] = [
     [ '/vendors/security', 'Security schedule' ],
 ];
 
+const kSiteRouteSubtitles: readonly [ prefix: string, label: string ][] = [
+    [ '/registration', 'Volunteer registration' ],
+];
+
 function isValidActionUrl(url: string): boolean {
     const trimmed = url.trim();
     if (!trimmed || !isSafeLinkHref(trimmed))
         return false;
+
+    if (trimmed.startsWith('./')) {
+        const remainder = trimmed.slice(2);
+        if (remainder.startsWith('/') || remainder.startsWith('\\'))
+            return false;
+
+        return !kPathTraversalPattern.test(remainder.split(/[?#]/)[0]);
+    }
 
     if (trimmed.startsWith('/')) {
         const pathname = trimmed.split(/[?#]/)[0];
@@ -112,9 +125,18 @@ function formatActionSubtitle(url: string, explicitSubtitle?: string): string | 
         }
     }
 
+    if (url.startsWith('./') || url.startsWith('/schedule/')) {
+        const pathname = url.startsWith('./')
+            ? `/${url.slice(2).split(/[?#]/)[0]}`
+            : url.split(/[?#]/)[0].replace(kSchedulePrefixPattern, '');
+        const match = kScheduleRouteSubtitles.find(
+            ([ prefix ]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
+        return match?.[1];
+    }
+
     if (url.startsWith('/')) {
-        const pathname = url.split(/[?#]/)[0].replace(kSchedulePrefixPattern, '');
-        const match = kInternalRouteSubtitles.find(
+        const pathname = url.split(/[?#]/)[0];
+        const match = kSiteRouteSubtitles.find(
             ([ prefix ]) => pathname === prefix || pathname.startsWith(`${prefix}/`));
         return match?.[1];
     }
@@ -184,15 +206,19 @@ export function extractKnowledgeActions(markdown: string): {
 }
 
 /**
- * Resolves event-scoped relative paths (e.g. `/map` -> `/schedule/<event>/map`) while leaving
- * explicit `/schedule/...` paths and external/contact URLs unchanged.
+ * Resolves `./` paths relative to `/schedule/<event>/` and expands `{event}` placeholders in
+ * internal paths, while leaving site-root `/` paths and external/contact URLs untouched.
  */
 export function resolveKnowledgeActionHref(url: string, eventSlug: string): string {
-    if (!url.startsWith('/'))
-        return url;
+    const encodedSlug = encodeURIComponent(eventSlug);
 
-    if (url === '/schedule' || url.startsWith('/schedule/'))
-        return url;
+    if (url.startsWith('./')) {
+        const suffix = url.slice(2).replace(kEventPlaceholderPattern, encodedSlug);
+        return suffix ? getSchedulePath(eventSlug, `/${suffix}`) : getSchedulePath(eventSlug);
+    }
 
-    return getSchedulePath(eventSlug, url);
+    if (url.startsWith('/'))
+        return url.replace(kEventPlaceholderPattern, encodedSlug);
+
+    return url;
 }
