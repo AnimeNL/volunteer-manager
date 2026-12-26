@@ -54,7 +54,7 @@ interface ParsedVendorShift {
 /**
  * Single axis label and horizontal guide position along a logical day timeline.
  */
-interface VendorTimelineTick {
+export interface VendorTimelineTick {
     /**
      * Formatted `HH:mm` clock label in the event timezone.
      */
@@ -69,7 +69,7 @@ interface VendorTimelineTick {
 /**
  * Single shift capsule rendered inside a vendor’s swimlane track.
  */
-interface VendorTimelineShift {
+export interface VendorTimelineShift {
     /**
      * Formatted `HH:mm` end time in the event timezone.
      */
@@ -104,7 +104,7 @@ interface VendorTimelineShift {
 /**
  * Single vendor row displayed inside a day’s swimlane timeline.
  */
-interface VendorTimelineRow {
+export interface VendorTimelineRow {
     /**
      * First name used for compact overlap summaries.
      */
@@ -159,7 +159,7 @@ interface VendorTimelineNowMarker {
 /**
  * Serialisable swimlane timeline data for a single logical festival day.
  */
-interface VendorScheduleTimelineDay {
+export interface VendorScheduleTimelineDay {
     /**
      * Number of distinct vendors currently on site on this day.
      */
@@ -214,7 +214,7 @@ interface VendorScheduleTimelineDay {
 /**
  * Complete serialisable projection consumed by the vendor swimlane timeline view.
  */
-interface VendorScheduleTimeline {
+export interface VendorScheduleTimeline {
     /**
      * Inclusive ordered logical festival days across the event and shift range.
      */
@@ -224,11 +224,6 @@ interface VendorScheduleTimeline {
      * Logical day ID initially selected on render (current logical day clamped to `days`).
      */
     initialDayId: string;
-
-    /**
-     * Total count of distinct vendors participating in the team schedule.
-     */
-    totalStaffCount: number;
 }
 
 /**
@@ -605,6 +600,5 @@ export function buildVendorScheduleTimeline(
     return {
         days,
         initialDayId,
-        totalStaffCount: vendors.length,
     };
 }

@@ -7,11 +7,11 @@ import { Header } from '../../components/Header';
 import { IconBadge } from '../../components/IconBadge';
 import { Page } from '../../components/Page';
 import { VendorSchedule } from '../VendorSchedule';
-import { VendorScheduleCalendar } from './VendorScheduleCalendar';
+import { VendorScheduleTimeline } from './VendorScheduleTimeline';
+import { buildVendorScheduleTimeline } from '../vendorScheduleTimeline';
 import { createScheduleMetadataFn } from '../../lib/generateScheduleMetadata';
 import { parseVendorTeam } from '../vendorPresentation';
 import { requireScheduleAccess } from '../../lib/access';
-import { resolveVendorScheduleDays } from '../vendorScheduleDays';
 
 import { kVendorPresentation } from '../vendorPresentation';
 
@@ -27,14 +27,14 @@ export default async function ScheduleVendorTeamPage(
     if (!team)
         notFound();
 
-    const { currentTime, event, hasTimeOffset } = await requireScheduleAccess(
+    const { currentTime, event } = await requireScheduleAccess(
         eventSlug, { permission: { operation: 'read', permission: 'volunteers.vendor-teams' } });
 
     const { shifts, vendors } = await new VendorSchedule(event).getTeamSchedule(team);
     if (!shifts.length)
         notFound();
 
-    const { days, initialDayIndex } = resolveVendorScheduleDays(event, shifts, currentTime);
+    const timeline = buildVendorScheduleTimeline(event, vendors, shifts, currentTime);
 
     const presentation = kVendorPresentation[team];
     const Icon = presentation.icon;
@@ -51,13 +51,7 @@ export default async function ScheduleVendorTeamPage(
                     }
                     title={presentation.title} />
             }>
-            <VendorScheduleCalendar
-                days={days}
-                initialDayIndex={initialDayIndex}
-                shifts={shifts}
-                showCurrentTimeIndicator={!hasTimeOffset}
-                timeZone={event.timeZone}
-                vendors={vendors} />
+            <VendorScheduleTimeline timeline={timeline} />
         </Page>
     );
 }
