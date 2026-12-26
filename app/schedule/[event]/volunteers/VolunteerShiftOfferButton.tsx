@@ -15,6 +15,7 @@ import { styled } from '@mui/material/styles';
 import { ConfirmActionButton } from '../components/ConfirmActionButton';
 import { IconBadge } from '../components/IconBadge';
 import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
+import { useScheduleToast } from '../components/ScheduleToastProvider';
 
 import { offerShift } from './VolunteerShiftOfferActions';
 
@@ -41,7 +42,24 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
         teamName, title, tone = 'surface',
     } = props;
 
+    const { showToast } = useScheduleToast();
     const [ open, setOpen ] = useState(false);
+
+    async function handleOffer() {
+        const response = await offerShift({ event: eventSlug, scheduleId: assignmentId });
+        if (response.success) {
+            showToast({
+                durationMs: 2500,
+                key: `shift-offer-${assignmentId}`,
+                message: requiresOfferApproval
+                    ? 'Shift offer sent for lead approval'
+                    : 'Shift offered on Open shifts',
+                tone: 'success',
+            });
+        }
+
+        return response;
+    }
 
     const dialogBody = (
         <Stack spacing={1.5} useFlexGap>
@@ -71,7 +89,7 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
                 </AccentOfferButton>
 
                 <ResponsiveConfirmationDialog
-                    action={() => offerShift({ event: eventSlug, scheduleId: assignmentId })}
+                    action={handleOffer}
                     confirmColor="primary"
                     confirmLabel="Offer shift"
                     icon={
@@ -90,7 +108,7 @@ export function VolunteerShiftOfferButton(props: VolunteerShiftOfferButtonProps)
 
     return (
         <ConfirmActionButton
-            action={() => offerShift({ event: eventSlug, scheduleId: assignmentId })}
+            action={handleOffer}
             confirmColor="primary"
             confirmLabel="Offer shift"
             icon={ <SwapHorizIcon fontSize="small" /> }
