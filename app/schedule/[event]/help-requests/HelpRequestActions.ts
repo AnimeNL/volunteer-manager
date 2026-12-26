@@ -9,9 +9,8 @@ import { z } from 'zod/v4';
 import { LogBuilder } from '@lib/log';
 import { executeServerAction } from '@lib/serverAction';
 import { requireScheduleAccess } from '../lib/access';
-import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
-
-import { kDisplayHelpRequestStatus } from '@lib/database';
+import db, { kDisplayHelpRequestStatus, tDisplays, tDisplaysRequests, tUsers }
+    from '@lib/database';
 
 /**
  * Minimum and maximum number of characters allowed when recording a help request closing reason.
@@ -81,7 +80,8 @@ export async function updateHelpRequest(formData: unknown) {
                 };
             }
 
-            if (data.mutation === 'acknowledge') {
+            const isAcknowledge = data.mutation === 'acknowledge';
+            if (isAcknowledge) {
                 if (!!helpRequest.acknowledgedBy) {
                     return {
                         error: `${helpRequest.acknowledgedBy} is already on their way!`,
@@ -105,35 +105,28 @@ export async function updateHelpRequest(formData: unknown) {
                         status: 'error' as const,
                     };
                 }
-
-                await tx.update(tDisplays)
-                    .set({ displayHelpRequestStatus: kDisplayHelpRequestStatus.Acknowledged })
-                    .where(tDisplays.displayId.equals(helpRequest.displayId))
-                    .executeUpdate();
             } else {
                 const now = tx.currentZonedDateTime();
-                const updated = !helpRequest.acknowledgedBy
-                    ? await tx.update(tDisplaysRequests)
-                        .set({
-                            requestAcknowledgedBy: user.id,
-                            requestAcknowledgedDate: now,
-                            requestClosedBy: user.id,
-                            requestClosedDate: now,
-                            requestClosedReason: data.reason,
-                        })
-                        .where(tDisplaysRequests.requestId.equals(data.requestId)
-                            .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
-                            .and(tDisplaysRequests.requestClosedBy.isNull()))
-                        .executeUpdate()
-                    : await tx.update(tDisplaysRequests)
-                        .set({
-                            requestClosedBy: user.id,
-                            requestClosedDate: now,
-                            requestClosedReason: data.reason,
-                        })
-                        .where(tDisplaysRequests.requestId.equals(data.requestId)
-                            .and(tDisplaysRequests.requestClosedBy.isNull()))
-                        .executeUpdate();
+                const directClose = !helpRequest.acknowledgedBy;
+                const where = directClose
+                    ? tDisplaysRequests.requestId.equals(data.requestId)
+                        .and(tDisplaysRequests.requestAcknowledgedBy.isNull())
+                        .and(tDisplaysRequests.requestClosedBy.isNull())
+                    : tDisplaysRequests.requestId.equals(data.requestId)
+                        .and(tDisplaysRequests.requestClosedBy.isNull());
+
+                const updated = await tx.update(tDisplaysRequests)
+                    .set({
+                        requestClosedBy: user.id,
+                        requestClosedDate: now,
+                        requestClosedReason: data.reason,
+                    })
+                    .setWhen(directClose, {
+                        requestAcknowledgedBy: user.id,
+                        requestAcknowledgedDate: now,
+                    })
+                    .where(where)
+                    .executeUpdate();
 
                 if (!updated) {
                     return {
@@ -141,12 +134,16 @@ export async function updateHelpRequest(formData: unknown) {
                         status: 'error' as const,
                     };
                 }
-
-                await tx.update(tDisplays)
-                    .set({ displayHelpRequestStatus: /* reset= */ null })
-                    .where(tDisplays.displayId.equals(helpRequest.displayId))
-                    .executeUpdate();
             }
+
+            await tx.update(tDisplays)
+                .set({
+                    displayHelpRequestStatus: isAcknowledge
+                        ? kDisplayHelpRequestStatus.Acknowledged
+                        : /* reset= */ null,
+                })
+                .where(tDisplays.displayId.equals(helpRequest.displayId))
+                .executeUpdate();
 
             return { display: helpRequest.display, status: 'ok' as const };
         });

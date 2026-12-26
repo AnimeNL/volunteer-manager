@@ -21,24 +21,18 @@ export default async function ScheduleHelpRequestsPage(
     const { event } = await requireScheduleAccess(eventSlug, { permission: 'event.help-requests' });
     const { active, closed } = await HelpRequests.getRequests(event.id, event.timeZone);
 
-    let description: string;
-    if (active.length > 0 && closed.length > 0)
-        description = `${active.length} active · ${closed.length} resolved`;
-    else if (active.length > 0)
-        description = `${active.length} active`;
-    else if (closed.length > 0)
-        description = `All quiet · ${closed.length} resolved`;
-    else
-        description = 'All quiet on the floor';
+    const description = !active.length && !closed.length
+        ? 'All quiet on the floor'
+        : [
+            active.length > 0 ? `${active.length} active` : 'All quiet',
+            closed.length > 0 ? `${closed.length} resolved` : undefined,
+        ].filter(Boolean).join(' · ');
 
     return (
-        <Page
-            header={
-                <Header
-                    description={description}
-                    icon={ <NotListedLocationOutlinedIcon /> }
-                    title="Help requests" />
-            }>
+        <Page header={
+            <Header description={description} icon={ <NotListedLocationOutlinedIcon /> }
+                title="Help requests" />
+        }>
             <HelpRequestsFeed active={active} closed={closed} eventSlug={event.slug} />
         </Page>
     );

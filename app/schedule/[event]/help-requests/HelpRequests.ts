@@ -6,9 +6,8 @@ import { cache } from 'react';
 
 import type { DisplayHelpRequestTarget } from '@lib/database';
 import { formatDate, formatDuration } from '@lib/Temporal';
-import db, { tDisplays, tDisplaysRequests, tUsers } from '@lib/database';
-
-import { kDisplayHelpRequestTarget } from '@lib/database';
+import db, { kDisplayHelpRequestTarget, tDisplays, tDisplaysRequests, tUsers }
+    from '@lib/database';
 
 const kFullTimeFormat = 'dddd[, at ]HH:mm';
 const kShortTimeFormat = 'ddd, HH:mm';
@@ -17,7 +16,7 @@ const kWarningResponseThresholdMs = 5 * 60 * 1000;
 const kErrorResponseThresholdMs = 15 * 60 * 1000;
 const kDirectCloseToleranceMs = 1000;
 
-type HelpRequestResponseTone = 'error' | 'neutral' | 'warning';
+type HelpRequestResponseTone = 'error' | 'textSecondary' | 'warning';
 type HelpRequestStatus = 'pending' | 'acknowledged' | 'closed';
 
 /**
@@ -52,20 +51,6 @@ export interface PendingHelpRequestSummary {
     id: number;
     receivedMs: number;
     targetLabel: string;
-}
-
-interface RawHelpRequestRow {
-    acknowledgedBy?: string;
-    acknowledgedById?: number;
-    acknowledgedDate?: Temporal.ZonedDateTime;
-    closedBy?: string;
-    closedById?: number;
-    closedDate?: Temporal.ZonedDateTime;
-    closedReason?: string;
-    date: Temporal.ZonedDateTime;
-    display: string;
-    id: number;
-    target: DisplayHelpRequestTarget;
 }
 
 /**
@@ -142,9 +127,68 @@ export class HelpRequests {
 
         const active: HelpRequestEntry[] = [];
         const closed: HelpRequestEntry[] = [];
+        const fmt = (zdt?: Temporal.ZonedDateTime, pattern = kShortTimeFormat) =>
+            zdt ? formatDate(zdt, pattern) : undefined;
 
         for (const row of rows) {
-            const entry = HelpRequests.#projectRow(row, timeZone);
+            const receivedZdt = row.date.withTimeZone(timeZone);
+            const acknowledgedZdt = row.acknowledgedDate?.withTimeZone(timeZone);
+            const closedZdt = row.closedDate?.withTimeZone(timeZone);
+
+            let status: HelpRequestStatus = 'pending';
+            if (!!row.closedBy && !!closedZdt)
+                status = 'closed';
+            else if (!!row.acknowledgedBy && !!acknowledgedZdt)
+                status = 'acknowledged';
+
+            const elapsedSince = (target?: Temporal.ZonedDateTime) =>
+                target ? formatDuration(row.date.until(target), { noPrefix: true }) : undefined;
+
+            const toneFor = (
+                target?: Temporal.ZonedDateTime): HelpRequestResponseTone | undefined =>
+            {
+                if (!target)
+                    return undefined;
+
+                const elapsedMs = target.epochMilliseconds - row.date.epochMilliseconds;
+                if (elapsedMs >= kErrorResponseThresholdMs)
+                    return 'error';
+                return elapsedMs >= kWarningResponseThresholdMs ? 'warning' : 'textSecondary';
+            };
+
+            const directClose = status === 'closed' &&
+                row.acknowledgedById !== undefined &&
+                row.acknowledgedById === row.closedById &&
+                row.acknowledgedDate !== undefined &&
+                row.closedDate !== undefined &&
+                Math.abs(row.closedDate.epochMilliseconds -
+                    row.acknowledgedDate.epochMilliseconds) < kDirectCloseToleranceMs;
+
+            const entry: HelpRequestEntry = {
+                acknowledgedBy: row.acknowledgedBy,
+                acknowledgedDiff: elapsedSince(row.acknowledgedDate),
+                acknowledgedFull: status === 'closed'
+                    ? fmt(acknowledgedZdt, kFullTimeFormat)
+                    : undefined,
+                acknowledgedTime: status === 'acknowledged' ? fmt(acknowledgedZdt) : undefined,
+                acknowledgedTone: toneFor(row.acknowledgedDate),
+                closedBy: row.closedBy,
+                closedDiff: elapsedSince(row.closedDate),
+                closedFull: fmt(closedZdt, kFullTimeFormat),
+                closedReason: row.closedReason,
+                closedTone: toneFor(row.closedDate),
+                directClose,
+                display: row.display,
+                displayTime: status === 'closed' ? fmt(closedZdt) : undefined,
+                id: row.id,
+                receivedFull: status !== 'acknowledged'
+                    ? fmt(receivedZdt, kFullTimeFormat)
+                    : undefined,
+                receivedTime: status !== 'closed' ? fmt(receivedZdt) : undefined,
+                status,
+                target: row.target,
+            };
+
             if (entry.status === 'closed')
                 closed.push(entry);
             else
@@ -152,72 +196,5 @@ export class HelpRequests {
         }
 
         return { active, closed };
-    }
-
-    static #projectRow(row: RawHelpRequestRow, timeZone: string): HelpRequestEntry {
-        const receivedZdt = row.date.withTimeZone(timeZone);
-        const acknowledgedZdt = row.acknowledgedDate?.withTimeZone(timeZone);
-        const closedZdt = row.closedDate?.withTimeZone(timeZone);
-
-        let status: HelpRequestStatus = 'pending';
-        if (!!row.closedBy && !!closedZdt)
-            status = 'closed';
-        else if (!!row.acknowledgedBy && !!acknowledgedZdt)
-            status = 'acknowledged';
-
-        const elapsedSince = (target?: Temporal.ZonedDateTime) =>
-            target ? formatDuration(row.date.until(target), { noPrefix: true }) : undefined;
-
-        const toneFor = (target?: Temporal.ZonedDateTime): HelpRequestResponseTone | undefined => {
-            if (!target)
-                return undefined;
-
-            const elapsedMs = target.epochMilliseconds - row.date.epochMilliseconds;
-            if (elapsedMs >= kErrorResponseThresholdMs)
-                return 'error';
-            if (elapsedMs >= kWarningResponseThresholdMs)
-                return 'warning';
-            return 'neutral';
-        };
-
-        const directClose =
-            status === 'closed' &&
-            row.acknowledgedById !== undefined &&
-            row.acknowledgedById === row.closedById &&
-            row.acknowledgedDate !== undefined &&
-            row.closedDate !== undefined &&
-            Math.abs(row.closedDate.epochMilliseconds - row.acknowledgedDate.epochMilliseconds) <
-                kDirectCloseToleranceMs;
-
-        return {
-            acknowledgedBy: row.acknowledgedBy,
-            acknowledgedDiff: elapsedSince(row.acknowledgedDate),
-            acknowledgedFull: status === 'closed' && acknowledgedZdt
-                ? formatDate(acknowledgedZdt, kFullTimeFormat)
-                : undefined,
-            acknowledgedTime: status === 'acknowledged' && acknowledgedZdt
-                ? formatDate(acknowledgedZdt, kShortTimeFormat)
-                : undefined,
-            acknowledgedTone: toneFor(row.acknowledgedDate),
-            closedBy: row.closedBy,
-            closedDiff: elapsedSince(row.closedDate),
-            closedFull: closedZdt ? formatDate(closedZdt, kFullTimeFormat) : undefined,
-            closedReason: row.closedReason,
-            closedTone: toneFor(row.closedDate),
-            directClose,
-            display: row.display,
-            displayTime: status === 'closed' && closedZdt
-                ? formatDate(closedZdt, kShortTimeFormat)
-                : undefined,
-            id: row.id,
-            receivedFull: status !== 'acknowledged'
-                ? formatDate(receivedZdt, kFullTimeFormat)
-                : undefined,
-            receivedTime: status !== 'closed'
-                ? formatDate(receivedZdt, kShortTimeFormat)
-                : undefined,
-            status,
-            target: row.target,
-        };
     }
 }
