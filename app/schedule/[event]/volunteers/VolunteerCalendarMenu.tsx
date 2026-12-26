@@ -29,6 +29,11 @@ import { useScheduleToast } from '../components/ScheduleToastProvider';
  */
 interface VolunteerCalendarMenuProps {
     /**
+     * Whether the volunteer has assigned shifts on their schedule. Defaults to `true`.
+     */
+    hasShifts?: boolean;
+
+    /**
      * Base relative subscription path (`/schedule/[event]/ics?u=...&t=...`) without the
      * optional `&f=1` favourites flag.
      */
@@ -59,7 +64,7 @@ function useIsApplePlatform(): boolean {
  * to their live ICS schedule feed, styled to match `<VolunteerRemindersMenu>`.
  */
 export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
-    const { subscriptionPath } = props;
+    const { hasShifts = true, subscriptionPath } = props;
 
     const menuId = useId();
     const applePlatform = useIsApplePlatform();
@@ -68,7 +73,10 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
     const [ includeFavourites, setIncludeFavourites ] = useState(true);
 
     const menuOpen = !!anchorEl;
-    const resolvedPath = includeFavourites ? `${subscriptionPath}&f=1` : subscriptionPath;
+    const effectiveIncludeFavourites = !hasShifts || includeFavourites;
+    const resolvedPath = effectiveIncludeFavourites
+        ? `${subscriptionPath}&f=1`
+        : subscriptionPath;
     const primaryActionLabel = applePlatform ? 'Open in Apple Calendar' : 'Add to Google Calendar';
 
     function handleOpenMenu(event: React.MouseEvent<HTMLElement>) {
@@ -114,7 +122,9 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
         }
     }
 
-    const scopeLabel = includeFavourites ? 'shifts and favourited events' : 'assigned shifts';
+    const scopeLabel = !hasShifts
+        ? 'favourited events'
+        : (effectiveIncludeFavourites ? 'shifts and favourited events' : 'assigned shifts');
 
     return (
         <>
@@ -174,18 +184,21 @@ export function VolunteerCalendarMenu(props: VolunteerCalendarMenuProps) {
                     <ListItemText primary="Copy subscription URL" />
                 </MenuItem>
 
-                <Divider sx={{ my: 0.5 }} />
+                { hasShifts &&
+                    <>
+                        <Divider sx={{ my: 0.5 }} />
 
-                <MenuItem
-                    onClick={() => setIncludeFavourites(current => !current)}
-                    selected={includeFavourites}>
-                    <ListItemIcon>
-                        <StarBorderOutlinedIcon fontSize="small" />
-                    </ListItemIcon>
-                    <ListItemText primary="Include favourites" />
-                    { includeFavourites &&
-                        <CheckIcon color="inherit" fontSize="small" sx={{ ml: 1.5 }} /> }
-                </MenuItem>
+                        <MenuItem
+                            onClick={() => setIncludeFavourites(current => !current)}
+                            selected={includeFavourites}>
+                            <ListItemIcon>
+                                <StarBorderOutlinedIcon fontSize="small" />
+                            </ListItemIcon>
+                            <ListItemText primary="Include favourites" />
+                            { includeFavourites &&
+                                <CheckIcon color="inherit" fontSize="small" sx={{ ml: 1.5 }} /> }
+                        </MenuItem>
+                    </> }
 
                 <Divider sx={{ my: 0.5 }} />
 

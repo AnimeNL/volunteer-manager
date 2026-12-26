@@ -109,6 +109,7 @@ export async function VolunteerSchedulePage(props: {
             hasPhoneNumber: !!schedule.phoneNumber,
             hasScheduledItems: schedule.hasShifts ||
                 (reminderSettings.includeFavourites && schedule.hasFavourites),
+            hasShifts: schedule.hasShifts,
             includeFavourites: reminderSettings.includeFavourites,
             leadMinutes: reminderSettings.leadMinutes,
             smsEnabled: reminderSettings.smsEnabled,
@@ -124,7 +125,10 @@ export async function VolunteerSchedulePage(props: {
 
     const actions = schedule.isSelf && (calendarPath || reminders) ? (
         <>
-            { !!calendarPath && <VolunteerCalendarMenu subscriptionPath={calendarPath} /> }
+            { !!calendarPath &&
+                <VolunteerCalendarMenu
+                    hasShifts={schedule.hasShifts}
+                    subscriptionPath={calendarPath} /> }
             { !!reminders &&
                 <VolunteerRemindersMenu
                     config={reminders}
