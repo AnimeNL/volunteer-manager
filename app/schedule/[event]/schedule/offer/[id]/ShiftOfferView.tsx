@@ -163,7 +163,7 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                 <GroupsOutlinedIcon fontSize="small" />
                             </IconBadge>
                             <Box sx={{ flex: '1 1 auto', minWidth: 0 }}>
-                                <Typography color="inherit" noWrap variant="subtitle2">
+                                <Typography color="inherit" noWrap variant="subtitle1">
                                     Offer to anyone
                                 </Typography>
                             </Box>
@@ -176,19 +176,24 @@ export function ShiftOfferView(props: ShiftOfferViewProps) {
                                 title={data.title}
                                 tone="accent" />
                         </Stack>
-                        <Typography
-                            color="inherit"
-                            sx={{ display: 'block', lineHeight: 1.5 }}
-                            variant="caption">
+                        <Typography color="inherit" variant="body2">
                             Offers this shift to others without a trade. You’re still on the hook
                             until someone claims it, and team leads may re-book that time if
                             required.
                         </Typography>
                     </Stack>
                     { !!data.requiresOfferApproval &&
-                        <ApprovalSubCard direction="row" spacing={1.25}>
-                            <ScheduleOutlinedIcon fontSize="small" sx={{ flexShrink: 0 }} />
-                            <Typography color="inherit" sx={{ fontWeight: 500 }} variant="caption">
+                        <ApprovalSubCard direction="row" spacing={1.5}>
+                            <Box sx={{
+                                alignItems: 'center',
+                                display: 'inline-flex',
+                                flexShrink: 0,
+                                justifyContent: 'center',
+                                width: 32,
+                            }}>
+                                <ScheduleOutlinedIcon fontSize="small" />
+                            </Box>
+                            <Typography color="inherit" sx={{ fontWeight: 500 }} variant="body2">
                                 Needs lead approval before appearing on Open shifts.
                             </Typography>
                         </ApprovalSubCard> }
