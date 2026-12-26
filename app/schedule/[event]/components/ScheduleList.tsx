@@ -49,8 +49,9 @@ interface ScheduleListProps {
 }
 
 /**
- * Shared dense list container for the schedule portal. Supports conjoined cards for grouped events
- * and M3 Expressive segmented stacks for top-level entity indexes.
+ * Shared dense list container for the schedule portal. Uses `conjoined` cards (default) for dense,
+ * scannable timelines, rosters, and data tables, and M3 Expressive `segmented` stacks when rows
+ * signal richer interaction (expandable rows, embedded actions, or top-level hub indexes).
  */
 export function ScheduleList(props: React.PropsWithChildren<ScheduleListProps>) {
     const { children, muted = false, variant = 'conjoined' } = props;

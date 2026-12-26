@@ -238,6 +238,15 @@ Design 3 behaviour do not drift across routes:
   `<CollapsibleCard>` for collapsible section cards (`card`, `error`, and `segmented` surface
   presets, optional `collapsedFooter`, and animated chevron) rather than ad-hoc `<Card>` +
   `<Collapse>` pairs or MUI `<Accordion>`.
+* **`<ScheduleList>` & `<ScheduleSection>`** (`app/schedule/[event]/components/ScheduleList.tsx`,
+  `app/schedule/[event]/components/ScheduleSection.tsx`): Choose `variant` deliberately:
+  * `variant="conjoined"` (the default): Use for dense, scannable, read-only or simple-navigation
+    timelines, event sub-lists, volunteer rosters, and key-value settings cards.
+  * `variant="segmented"`: Use for M3 Expressive separated rows that signal additional
+    interaction, including any list using `<ExpandableScheduleRow>` or `<CollapsibleCard
+    surface="segmented">`, rows with embedded action buttons (such as open shifts), top-level hub
+    indexes, and outer grouping of nested conjoined `<ScheduleList>` blocks. Always place
+    `<ExpandableScheduleRow>` inside a `variant="segmented"` list (or `<GroupedExpandableFeed>`).
 * **`<Badge>`** (`app/schedule/[event]/components/Badge.tsx`): Always use `<Badge>` for numeric
   count pills and status or notification dots (standalone or icon-anchored with cutout rings,
   `liveDot`, and reduced-motion-safe animations). Never use raw MUI `<Badge>` or hand-rolled dot or

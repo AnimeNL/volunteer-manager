@@ -44,7 +44,7 @@ export default async function ScheduleKnowledgeCategoryPage(
                     title={category.title} />
             }>
             <ExpandableScheduleGroup queryParam="q">
-                <ScheduleSection title={countLabel}>
+                <ScheduleSection title={countLabel} variant="segmented">
                     { category.questions.map(({ answer, id, question }) =>
                         <ExpandableScheduleRow
                             key={id}
