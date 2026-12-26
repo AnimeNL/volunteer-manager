@@ -28,15 +28,11 @@
   "engines": {
     "node": ">=26.8.0"
   },
-  "overrides": {
-    "@mui/material": "$@mui/material",
-    "nodemailer-mock": {
-      "nodemailer": "$nodemailer"
-    }
-  },
   "dependencies": {
+    "@emotion/react": "^11.14.0",
+    "@emotion/styled": "^11.14.1",
     "@google/genai": "^3.12.0",
-    "@mdxeditor/editor": "^4.6.5",
+    "@mdxeditor/editor": "^5.0.4",
     "@mui/icons-material": "^9.6.0",
     "@mui/material": "^9.6.0",
     "@mui/material-nextjs": "^9.6.0",
@@ -51,9 +47,9 @@
     "d3-color": "^3.1.1",
     "dayjs": "^1.11.23",
     "mariadb": "^3.5.6",
-    "mui-color-input": "^9.0.0",
+    "mui-color-input": "^10.0.2",
     "next": "16.5.3",
-    "nodemailer": "^11.1.0",
+    "nodemailer": "^11.4.0",
     "nuqs": "^2.10.3",
     "qrcode-with-logos": "^1.2.1",
     "react": "^19.3.1",
@@ -79,7 +75,7 @@
     "@AnimeNL/volunteer-manager-timeline": "git+https://git@github.com/AnimeNL/volunteer-manager-timeline.git#3.3.0"
   },
   "devDependencies": {
-    "@biomejs/biome": "^2.6.11",
+    "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@swc/core": "^1.16.32",
     "@testing-library/dom": "^10.4.2",
@@ -93,7 +89,7 @@
     "cross-env": "^10.1.0",
     "dependency-cruiser": "^18.9.1",
     "jsdom": "^31.3.0",
-    "nodemailer-mock": "^2.3.3",
+    "nodemailer-mock": "^2.4.0",
     "sharp": "^0.35.6",
     "typescript": "^7.1.2",
     "vitest": "^5.1.2"

@@ -51,7 +51,7 @@ export function ColorInput(props: ColorInputProps) {
                             {...inputProps} {...field}
                             fallbackValue="#ffffff"
                             format="hex"
-                            isAlphaHidden />
+                            hideAlpha />
                     } />
     );
 }
