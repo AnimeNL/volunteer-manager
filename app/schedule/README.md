@@ -202,7 +202,9 @@ Lets leads quickly see who is currently on site for external safety teams and br
 schedule.
 * Scroll to the First Aid and Security card on **Overview** (or search for **First Aid** or
   **Security**).
-* Tap either team to open their day-by-day schedule and use the arrows to move between days.
+* Tap either team to open their day-by-day timeline, switch festival days at the top (late-night
+  shifts stay with their festival day, with a marker for the current time), and tap any team member
+  to see who overlaps with them.
 
 ### Volunteer Notes & Contact Details
 Gives leads quick access to private team notes and direct contact buttons for every volunteer in
