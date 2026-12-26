@@ -330,7 +330,7 @@ export async function cancelShiftSwap(formData: unknown) {
                 existing.targetScheduleId),
         });
 
-        return { refresh: true, success: true };
+        return { close: true, refresh: true, success: true };
     });
 }
 
@@ -386,7 +386,7 @@ export async function respondShiftSwap(formData: unknown) {
                 teamId: swap.teamId,
             });
 
-            return { refresh: true, success: true };
+            return { close: true, refresh: true, success: true };
         }
 
         const result = await db.transaction(async tx => {

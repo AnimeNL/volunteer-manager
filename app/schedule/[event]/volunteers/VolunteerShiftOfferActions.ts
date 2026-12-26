@@ -435,6 +435,6 @@ export async function cancelShiftOffer(formData: unknown) {
                 team: result.teamName,
             });
 
-        return { success: true, refresh: true };
+        return { close: true, refresh: true, success: true };
     });
 }

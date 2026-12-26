@@ -17,15 +17,17 @@ import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmation
  */
 interface ConfirmActionButtonProps {
     action: () => Promise<ServerActionResult>;
+    color?: 'error' | 'primary' | 'secondary' | 'warning';
     confirmColor: 'error' | 'primary';
     confirmLabel: string;
     disabled?: boolean;
     icon: React.ReactNode;
     iconTone?: IconBadgeTone;
     label: string;
+    size?: 'medium' | 'small';
     startIcon?: React.ReactNode;
     title: string;
-    variant?: 'contained' | 'pill';
+    variant?: 'contained' | 'pill' | 'text';
 }
 
 /**
@@ -36,12 +38,14 @@ export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmAction
     const {
         action,
         children,
+        color,
         confirmColor,
         confirmLabel,
         disabled = false,
         icon,
         iconTone = 'secondary',
         label,
+        size = 'small',
         startIcon,
         title,
         variant = 'pill',
@@ -59,13 +63,14 @@ export function ConfirmActionButton(props: React.PropsWithChildren<ConfirmAction
                     startIcon={startIcon}>
                     {label}
                 </ActionPillButton> }
-            { variant === 'contained' &&
+            { (variant === 'contained' || variant === 'text') &&
                 <Button
+                    color={color}
                     disabled={disabled}
                     onClick={() => setOpen(true)}
-                    size="small"
-                    sx={{ flexShrink: 0, minWidth: 0, px: 1.75 }}
-                    variant="contained">
+                    size={size}
+                    sx={variant === 'contained' ? { flexShrink: 0, minWidth: 0, px: 1.75 } : undefined}
+                    variant={variant}>
                     {label}
                 </Button> }
 

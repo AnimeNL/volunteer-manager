@@ -3,11 +3,11 @@
 
 'use client';
 
-import { useRouter } from 'next/navigation';
-import { useTransition } from 'react';
+import { useState } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Collapse from '@mui/material/Collapse';
 import ScheduleOutlinedIcon from '@mui/icons-material/ScheduleOutlined';
 import ShareOutlinedIcon from '@mui/icons-material/ShareOutlined';
@@ -16,7 +16,10 @@ import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
 import Typography from '@mui/material/Typography';
 import { styled } from '@mui/material/styles';
 
+import type { ServerActionResult } from '@lib/serverAction';
 import type { ShiftOfferStatus } from './VolunteerDirectory';
+import { IconBadge } from '../components/IconBadge';
+import { ResponsiveConfirmationDialog } from '@components/ResponsiveConfirmationDialog';
 import { getSchedulePath } from '../lib/navigationTypes';
 import { mixColor } from '../lib/scheduleStyles';
 import { toAbsoluteScheduleUrl, useShiftLinkShare } from './shareShiftLink';
@@ -31,11 +34,15 @@ type ShiftStatusBannerTone = 'accent' | 'warning';
  * Props accepted by `<ShiftStatusBanner>`.
  */
 interface ShiftStatusBannerProps {
-    cancelError: string;
+    cancelConfirm: {
+        confirmLabel: string;
+        description: React.ReactNode;
+        title: string;
+    };
     description: string;
     heading: string;
     icon: React.ReactNode;
-    onCancel: () => Promise<{ error?: string; success: boolean }>;
+    onCancel: () => Promise<ServerActionResult>;
     share?: {
         copyText: string;
         errorMessage?: string;
@@ -49,26 +56,10 @@ interface ShiftStatusBannerProps {
  * shift offers and pending outgoing swap invites.
  */
 export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
-    const { cancelError, description, heading, icon, onCancel, share, tone } = props;
+    const { cancelConfirm, description, heading, icon, onCancel, share, tone } = props;
 
-    const router = useRouter();
+    const [ confirmOpen, setConfirmOpen ] = useState(false);
     const { canWebShare, copied, copy, error, setError, share: shareLink } = useShiftLinkShare();
-    const [ loading, startTransition ] = useTransition();
-
-    function handleCancel() {
-        setError(undefined);
-        startTransition(async () => {
-            try {
-                const response = await onCancel();
-                if (response.success)
-                    router.refresh();
-                else
-                    setError(response.error ?? cancelError);
-            } catch {
-                setError(cancelError);
-            }
-        });
-    }
 
     return (
         <Stack spacing={1}>
@@ -108,8 +99,7 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                             { copied ? 'Copied' : 'Copy link' }
                         </BannerButton> }
                     <BannerButton
-                        disabled={loading}
-                        onClick={handleCancel}
+                        onClick={() => setConfirmOpen(true)}
                         size="small"
                         sx={{ ml: { sm: 'auto' } }}
                         tone={tone}>
@@ -122,6 +112,22 @@ export function ShiftStatusBanner(props: ShiftStatusBannerProps) {
                     {error}
                 </Alert>
             </Collapse>
+            <ResponsiveConfirmationDialog
+                action={onCancel}
+                confirmColor="error"
+                confirmLabel={cancelConfirm.confirmLabel}
+                icon={
+                    <IconBadge size="sm" tone="error">
+                        <CancelOutlinedIcon fontSize="small" />
+                    </IconBadge>
+                }
+                onClose={() => setConfirmOpen(false)}
+                open={confirmOpen}
+                title={cancelConfirm.title}>
+                <Typography color="textSecondary" variant="body2">
+                    {cancelConfirm.description}
+                </Typography>
+            </ResponsiveConfirmationDialog>
         </Stack>
     );
 }
@@ -146,7 +152,17 @@ export function VolunteerShiftOfferBanner(props: {
 
     return (
         <ShiftStatusBanner
-            cancelError="Unable to cancel this shift offer."
+            cancelConfirm={{
+                confirmLabel: 'Cancel offer',
+                description: (
+                    <>
+                        You’ll keep <strong>{title}</strong>
+                        {fullTime ? ` (${fullTime})` : ''} on your schedule and remove it from
+                        open cover.
+                    </>
+                ),
+                title: 'Cancel shift offer?',
+            }}
             description={isPending
                 ? 'A lead will reach out soon. You’re still expected to work this shift until ' +
                     'it’s reassigned.'

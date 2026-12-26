@@ -236,7 +236,7 @@ describe('VolunteerShiftOfferActions', () => {
         mockConnection.expect('commit');
 
         const result = await cancelShiftOffer({ event: '2026', scheduleId: 101 });
-        expect(result).toEqual({ success: true, refresh: true });
+        expect(result).toEqual({ close: true, refresh: true, success: true });
         expect(mockReadSettings).not.toHaveBeenCalled();
         expect(mockInvalidateCache).toHaveBeenCalledWith('event.schedule', { eventId: 10 });
         expect(mockLogRecord).toHaveBeenCalledTimes(1);
