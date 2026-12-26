@@ -203,7 +203,7 @@ describe('VolunteerShiftSwapActions', () => {
         expect(created.success).toBe(true);
         if (created.success) {
             expect(created.swapUrl).toMatch(
-                /^https:\/\/stewards\.animecon\.nl\/schedule\/2026\/swap\/[A-Za-z0-9_-]{16,}$/);
+                /^https:\/\/stewards\.animecon\.nl\/schedule\/2026\/schedule\/swap\/[A-Za-z0-9_-]{16,}$/);
         }
 
         mockConnection.expect('beginTransaction');

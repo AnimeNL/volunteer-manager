@@ -6,6 +6,7 @@ import 'server-only';
 import type { CachedEvent } from '@lib/cache';
 import type { EventState } from '@lib/event';
 import { formatTimeRange, toEventTime } from '../lib/programTime';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { getTeam } from '@lib/cache';
 import db, { kScheduleSwapStatus, tScheduleSwaps } from '@lib/database';
 
@@ -273,7 +274,7 @@ export class ShiftSwapStore {
                 teamDomains.set(row.teamId, (await getTeam(row.teamId))?.domain);
 
             const domain = teamDomains.get(row.teamId);
-            const path = `/schedule/${this.#event.slug}/swap/${row.swapToken}`;
+            const path = getSchedulePath(this.#event.slug, `/schedule/swap/${row.swapToken}`);
             const time = formatTimeRange(
                 toEventTime(tgt.startMs, this.#eventState.timeZone),
                 toEventTime(tgt.endMs, this.#eventState.timeZone),

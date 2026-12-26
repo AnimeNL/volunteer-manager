@@ -14,6 +14,7 @@ import { LogBuilder } from '@lib/log';
 import { ShiftSwapStore } from './ShiftSwapStore';
 import { VolunteerNotifier } from '@lib/reminders/VolunteerNotifier';
 import { executeServerAction } from '@lib/serverAction';
+import { getSchedulePath } from '../lib/navigationTypes';
 import { getTeam, invalidateCache } from '@lib/cache';
 import { hasDatabaseOverlap } from './hasDatabaseOverlap';
 import { readSetting } from '@lib/Settings';
@@ -277,7 +278,7 @@ export async function createShiftSwap(formData: unknown) {
         });
 
         const domain = (await getTeam(team.id))?.domain;
-        const path = `/schedule/${event.slug}/swap/${result.token}`;
+        const path = getSchedulePath(event.slug, `/schedule/swap/${result.token}`);
         return {
             refresh: true,
             success: true,

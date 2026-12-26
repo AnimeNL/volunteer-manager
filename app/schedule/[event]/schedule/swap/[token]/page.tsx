@@ -1,0 +1,195 @@
+// Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
+// Use of this source code is governed by a MIT license that can be found in the LICENSE file.
+
+import Link from '@app/LinkProxy';
+import { notFound } from 'next/navigation';
+
+import Alert from '@mui/material/Alert';
+import AlertTitle from '@mui/material/AlertTitle';
+import Button from '@mui/material/Button';
+import Card from '@mui/material/Card';
+import CardContent from '@mui/material/CardContent';
+import Stack from '@mui/material/Stack';
+import SwapHorizIcon from '@mui/icons-material/SwapHoriz';
+import Typography from '@mui/material/Typography';
+
+import { Header } from '../../../components/Header';
+import { Page } from '../../../components/Page';
+import { ShiftSwapRequesterActions } from './ShiftSwapRequesterActions';
+import { ShiftSwapResponseActions } from './ShiftSwapResponseActions';
+import { ShiftSwapStore } from '../../../volunteers/ShiftSwapStore';
+import { ShiftSwapTiles } from '../../../volunteers/ShiftDetailTile';
+import { createScheduleMetadataFn } from '../../../lib/generateScheduleMetadata';
+import { formatTimeRange, toEventTime } from '../../../lib/programTime';
+import { getSchedulePath } from '../../../lib/navigationTypes';
+import { getTeam } from '@lib/cache';
+import { readSetting } from '@lib/Settings';
+import { requireScheduleAccess } from '../../../lib/access';
+
+import { kScheduleSwapStatus } from '@lib/database';
+
+/**
+ * Confirmation and status page for a shareable shift-swap invite link, visible strictly to the
+ * requester and intended recipient.
+ */
+export default async function ScheduleShiftSwapPage(
+    props: PageProps<'/schedule/[event]/schedule/swap/[token]'>)
+{
+    const { event: eventSlug, token } = await props.params;
+    const [ { currentTime, event, eventState, user }, swapsEnabled ] = await Promise.all([
+        requireScheduleAccess(eventSlug),
+        readSetting('schedule-enable-shift-swaps'),
+    ]);
+
+    if (!swapsEnabled || !eventState)
+        notFound();
+
+    const swap = await ShiftSwapStore.getByToken(event.id, token);
+
+    if (!swap)
+        notFound();
+
+    const isRequester = swap.requesterUserId === user.id;
+    const isTarget = swap.targetUserId === user.id;
+    if (!isRequester && !isTarget)
+        notFound();
+
+    const requesterName =
+        eventState.volunteers.getVolunteer(swap.requesterUserId)?.name ?? 'your teammate';
+    const targetName =
+        eventState.volunteers.getVolunteer(swap.targetUserId)?.name ?? 'your teammate';
+    const req = eventState.shifts.getAssignment(swap.requesterScheduleId);
+    const tgt = eventState.shifts.getAssignment(swap.targetScheduleId);
+    const reqShift = req ? eventState.shifts.getShift(req.shiftId) : undefined;
+    const tgtShift = tgt ? eventState.shifts.getShift(tgt.shiftId) : undefined;
+
+    const swapStore = new ShiftSwapStore(event, eventState, currentTime.epochMilliseconds);
+    const swapActive = swapStore.isPendingSwapActive(swap);
+    const isActionable = swap.status === kScheduleSwapStatus.Pending &&
+        !!req && !!tgt && !!reqShift && !!tgtShift && swapActive;
+
+    let statusAlert: { body: string; severity: 'info' | 'success' | 'warning'; title: string };
+    if (swap.status === kScheduleSwapStatus.Accepted) {
+        statusAlert = {
+            severity: 'success',
+            title: 'Shifts swapped',
+            body: isRequester
+                ? `You and ${targetName} have swapped shifts. Both schedules and calendar feeds have been updated.`
+                : `You and ${requesterName} have swapped shifts. Both schedules and calendar feeds have been updated.`,
+        };
+    } else if (swap.status === kScheduleSwapStatus.Declined) {
+        statusAlert = {
+            severity: 'info',
+            title: 'Swap declined',
+            body: isRequester
+                ? `${targetName} declined this swap invite. Neither schedule has been changed.`
+                : 'You declined this swap invite. Neither schedule has been changed.',
+        };
+    } else if (swap.status === kScheduleSwapStatus.Cancelled) {
+        statusAlert = {
+            severity: 'info',
+            title: 'Swap cancelled',
+            body: isRequester
+                ? 'You cancelled this swap invite. Neither schedule has been changed.'
+                : `${requesterName} cancelled this swap invite. Neither schedule has been changed.`,
+        };
+    } else {
+        statusAlert = {
+            severity: 'warning',
+            title: 'Swap unavailable',
+            body: 'One of these shifts has already started or changed. Neither schedule has been modified.',
+        };
+    }
+
+    const domain = isRequester && isActionable ? (await getTeam(swap.teamId))?.domain : undefined;
+    const swapPath = getSchedulePath(event.slug, `/schedule/swap/${token}`);
+    const swapUrl = domain ? `https://${domain}${swapPath}` : swapPath;
+
+    const formatShiftTime = (startMs: number, endMs: number) => formatTimeRange(
+        toEventTime(startMs, eventState.timeZone),
+        toEventTime(endMs, eventState.timeZone),
+        { includeDay: true });
+
+    const headerDescription = isRequester
+        ? `Swap invite to ${targetName}`
+        : `Swap invite from ${requesterName}`;
+
+    return (
+        <Page
+            header={
+                <Header
+                    description={headerDescription}
+                    icon={ <SwapHorizIcon /> }
+                    parent={{
+                        href: getSchedulePath(event.slug, '/schedule'),
+                        label: 'Your schedule',
+                    }}
+                    title="Shift swap" />
+            }>
+            { !isActionable &&
+                <>
+                    <Alert severity={statusAlert.severity}>
+                        <AlertTitle>{statusAlert.title}</AlertTitle>
+                        {statusAlert.body}
+                    </Alert>
+                    <Button
+                        component={Link}
+                        href={getSchedulePath(event.slug, '/schedule')}
+                        variant="contained">
+                        Back to your schedule
+                    </Button>
+                </> }
+
+            { isActionable && (() => {
+                const giveUp = isRequester
+                    ? { name: reqShift.name, startMs: req.startMs, endMs: req.endMs }
+                    : { name: tgtShift.name, startMs: tgt.startMs, endMs: tgt.endMs };
+                const take = isRequester
+                    ? { name: tgtShift.name, startMs: tgt.startMs, endMs: tgt.endMs }
+                    : { name: reqShift.name, startMs: req.startMs, endMs: req.endMs };
+
+                return (
+                    <Card>
+                        <CardContent>
+                            <Stack spacing={2}>
+                                { isRequester &&
+                                    <Typography color="textSecondary" variant="body2">
+                                        Waiting for <strong>{targetName}</strong> to respond.
+                                        Nothing changes until they accept.
+                                    </Typography> }
+                                { !isRequester &&
+                                    <Typography color="textSecondary" variant="body2">
+                                        <strong>{requesterName}</strong> wants to trade shifts with
+                                        you. Accepting updates both schedules immediately.
+                                    </Typography> }
+                                <ShiftSwapTiles
+                                    giveUp={{
+                                        time: formatShiftTime(giveUp.startMs, giveUp.endMs),
+                                        title: giveUp.name,
+                                    }}
+                                    take={{
+                                        time: formatShiftTime(take.startMs, take.endMs),
+                                        title: take.name,
+                                    }} />
+                                { isRequester &&
+                                    <ShiftSwapRequesterActions
+                                        eventSlug={event.slug}
+                                        swapId={swap.swapId}
+                                        swapUrl={swapUrl}
+                                        targetName={targetName}
+                                        title={tgtShift.name} /> }
+                                { !isRequester &&
+                                    <ShiftSwapResponseActions
+                                        eventSlug={event.slug}
+                                        requesterName={requesterName}
+                                        token={token} /> }
+                            </Stack>
+                        </CardContent>
+                    </Card>
+                );
+            })() }
+        </Page>
+    );
+}
+
+export const generateMetadata = createScheduleMetadataFn('Shift swap', { event: 'event' });

@@ -51,7 +51,7 @@ export function OverviewShiftSwapsCard(props: OverviewShiftSwapsCardProps) {
                 <OverviewVolunteerRow
                     key={swap.swapId}
                     avatar={swap.requesterAvatar}
-                    href={getSchedulePath(eventSlug, `/swap/${swap.swapToken}`)}
+                    href={getSchedulePath(eventSlug, `/schedule/swap/${swap.swapToken}`)}
                     name={swap.requesterName}
                     showTeam={isMultiTeam}
                     subtitle={

@@ -8,29 +8,38 @@ import { useState, useTransition } from 'react';
 
 import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
+import CancelOutlinedIcon from '@mui/icons-material/CancelOutlined';
 import Collapse from '@mui/material/Collapse';
 import Stack from '@mui/material/Stack';
+import Typography from '@mui/material/Typography';
 
-import { respondShiftSwap } from '../../volunteers/VolunteerShiftSwapActions';
+import { ConfirmActionButton } from '../../../components/ConfirmActionButton';
+
+import { respondShiftSwap } from '../../../volunteers/VolunteerShiftSwapActions';
 
 /**
  * Client action bar allowing the swap recipient to accept or decline a pending shift swap.
  */
 export function ShiftSwapResponseActions(props: {
     eventSlug: string;
+    requesterName: string;
     token: string;
 }) {
-    const { eventSlug, token } = props;
+    const { eventSlug, requesterName, token } = props;
 
     const router = useRouter();
     const [ error, setError ] = useState<string | undefined>();
     const [ loading, startTransition ] = useTransition();
 
-    function handleRespond(accept: boolean) {
+    function handleAccept() {
         setError(undefined);
         startTransition(async () => {
             try {
-                const response = await respondShiftSwap({ accept, event: eventSlug, token });
+                const response = await respondShiftSwap({
+                    accept: true,
+                    event: eventSlug,
+                    token,
+                });
                 if (response.success)
                     router.refresh();
                 else
@@ -48,17 +57,27 @@ export function ShiftSwapResponseActions(props: {
                     disabled={loading}
                     fullWidth
                     loading={loading}
-                    onClick={() => handleRespond(/* accept= */ true)}
+                    onClick={handleAccept}
                     variant="contained">
                     Accept swap
                 </Button>
-                <Button
+                <ConfirmActionButton
+                    action={() => respondShiftSwap({ accept: false, event: eventSlug, token })}
                     color="secondary"
+                    confirmColor="error"
+                    confirmLabel="Decline swap"
                     disabled={loading}
-                    onClick={() => handleRespond(/* accept= */ false)}
+                    icon={ <CancelOutlinedIcon fontSize="small" /> }
+                    iconTone="error"
+                    label="Decline"
+                    size="medium"
+                    title="Decline swap invite?"
                     variant="contained">
-                    Decline
-                </Button>
+                    <Typography color="textSecondary" variant="body2">
+                        <strong>{requesterName}</strong> will be notified that you declined, and
+                        neither schedule will change.
+                    </Typography>
+                </ConfirmActionButton>
             </Stack>
             <Collapse in={!!error} unmountOnExit>
                 <Alert severity="error" onClose={() => setError(undefined)}>
