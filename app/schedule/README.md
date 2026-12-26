@@ -1,8 +1,10 @@
 # Volunteer Schedule Portal Guide
 
 On your phone, you move around using the four buttons at the bottom: **Overview**, **Schedule**,
-**Events**, and **More**. On a computer, those same options sit in the menu on the left. The search
-bar and your profile picture are always at the top.
+**Events**, and **More** (tap **More** for **Map** and **Help** quick actions, plus secondary
+pages and unread Duty Book counts). On a computer, those same options sit in the menu on the left,
+with **Map** and **Help** pinned in the **Quick actions** dock at the top. The search bar and your
+profile picture are always at the top.
 
 ---
 
