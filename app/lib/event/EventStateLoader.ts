@@ -5,8 +5,8 @@ import type { EventStateDataSource } from './EventStateCacheEntry';
 import type { EventVolunteerParticipation } from './Types';
 import type { ProgramSlice } from './ProgramIndex';
 import type { RawVolunteerRecord, TeamsSlice, VolunteersSlice } from './VolunteerIndex';
-import type { ScheduleSlice, ShiftsSlice } from './ShiftIndex';
 import { AvailabilityTimeline } from './AvailabilityTimeline';
+import { ShiftIndex, type ScheduleSlice, type ShiftsSlice } from './ShiftIndex';
 import { getBlobUrl } from '@lib/database/BlobStore';
 import { parseMapPolygon } from '@lib/map';
 import { readSettings } from '@lib/Settings';
@@ -244,7 +244,7 @@ export class EventStateLoader implements EventStateDataSource {
      * Loads the `shifts` slice (active shifts and their categories) for `eventId`.
      */
     async loadShifts(eventId: number): Promise<ShiftsSlice> {
-        const shifts = await db.selectFrom(tShifts)
+        const rows = await db.selectFrom(tShifts)
             .innerJoin(tShiftsCategories)
                 .on(tShiftsCategories.shiftCategoryId.equals(tShifts.shiftCategoryId))
             .where(tShifts.eventId.equals(eventId)
@@ -259,6 +259,7 @@ export class EventStateLoader implements EventStateDataSource {
                 name: tShifts.shiftName,
                 description: tShifts.shiftDescription,
                 colour: tShifts.shiftColour,
+                demand: tShifts.shiftDemand,
                 excitement: tShifts.shiftExcitement,
                 hideColleagues: tShifts.shiftHideColleagues,
                 activityId: tShifts.shiftActivityId,
@@ -266,7 +267,12 @@ export class EventStateLoader implements EventStateDataSource {
             })
             .executeSelectMany();
 
-        return { shifts };
+        return {
+            shifts: rows.map(row => ({
+                ...row,
+                demand: ShiftIndex.parseDemand(row.demand),
+            })),
+        };
     }
 
     /**

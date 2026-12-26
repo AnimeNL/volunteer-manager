@@ -284,4 +284,42 @@ describe('ShiftIndex', () => {
         expect(index.getPendingShiftOffers({ teamIds: new Set([ 5 ]) }).map(a => a.id))
             .toEqual([ 901 ]);
     });
+
+    it('parses shift demand windows and defaults missing demand to an empty array', () => {
+        const warnSpy = vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        expect(ShiftIndex.parseDemand(null)).toEqual([]);
+        expect(ShiftIndex.parseDemand('[]')).toEqual([]);
+        expect(ShiftIndex.parseDemand('not-json')).toEqual([]);
+        expect(warnSpy).toHaveBeenCalledTimes(1);
+
+        const parsed = ShiftIndex.parseDemand(JSON.stringify([
+            { start: '2026-06-13T09:00:00+02:00', end: '2026-06-13T18:00:00+02:00', volunteers: 2 },
+            { start: '2026-06-13T18:00:00+02:00', end: '2026-06-13T18:00:00+02:00', volunteers: 2 },
+            { start: '2026-06-13T19:00:00+02:00', end: '2026-06-13T18:00:00+02:00', volunteers: 1 },
+        ]));
+
+        expect(parsed).toEqual([
+            {
+                startMs: Temporal.Instant.from('2026-06-13T09:00:00+02:00').epochMilliseconds,
+                endMs: Temporal.Instant.from('2026-06-13T18:00:00+02:00').epochMilliseconds,
+                volunteers: 2,
+            },
+        ]);
+
+        const index = new ShiftIndex(
+            {
+                shifts: [
+                    kShiftsSlice.shifts[0],
+                    { ...kShiftsSlice.shifts[1], demand: parsed },
+                ],
+            },
+            { assignments: [] },
+            kProgram);
+
+        expect(index.getShift(1)?.demand).toEqual([]);
+        expect(index.getShift(2)?.demand).toEqual(parsed);
+
+        warnSpy.mockRestore();
+    });
 });

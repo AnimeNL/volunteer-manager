@@ -1,10 +1,24 @@
 // Copyright 2026 Peter Beverloo & AnimeCon. All rights reserved.
 // Use of this source code is governed by a MIT license that can be found in the LICENSE file.
 
-import type { EventOpenShift, EventShift, EventShiftAssignment, ShiftStateAtTime } from './Types';
+import { z } from 'zod/v4';
+
+import type { EventOpenShift, EventShift, EventShiftAssignment, EventShiftDemand,
+    ShiftStateAtTime } from './Types';
 import type { ProgramIndex } from './ProgramIndex';
 import type { ShiftCategoryTone } from '@lib/database';
 import { IntervalIndex } from './IntervalIndex';
+
+import { kTemporalZonedDateTime } from '@lib/ZodHelpers';
+
+/**
+ * Zod schema validating an individual shift demand entry stored in `tShifts.shiftDemand`.
+ */
+const kShiftDemandEntry = z.object({
+    start: kTemporalZonedDateTime,
+    end: kTemporalZonedDateTime,
+    volunteers: z.number().min(1),
+});
 
 /**
  * Raw shift definitions loaded from `tShifts` + `tShiftsCategories`.
@@ -20,6 +34,7 @@ export interface ShiftsSlice {
         readonly name: string;
         readonly description?: string;
         readonly colour?: string;
+        readonly demand?: readonly EventShiftDemand[];
         readonly excitement: number;
         readonly hideColleagues?: boolean;
         readonly activityId?: number;
@@ -72,6 +87,32 @@ export class ShiftIndex {
     readonly #assignmentsByLocation = new Map<number, IntervalIndex<EventShiftAssignment>>();
     readonly #assignmentsByArea = new Map<number, IntervalIndex<EventShiftAssignment>>();
     readonly #openShifts: EventOpenShift[] = [];
+
+    /**
+     * Parses a raw JSON `shift_demand` database column into valid epoch-millisecond demand windows.
+     * Invalid or malformed payloads return an empty array without throwing.
+     */
+    static parseDemand(raw?: string | null): EventShiftDemand[] {
+        if (!raw || raw.length <= 2)
+            return [];
+
+        try {
+            const parsed = z.array(kShiftDemandEntry).parse(JSON.parse(raw));
+            const demand: EventShiftDemand[] = [];
+
+            for (const entry of parsed) {
+                const startMs = entry.start.epochMilliseconds;
+                const endMs = entry.end.epochMilliseconds;
+                if (endMs > startMs)
+                    demand.push({ startMs, endMs, volunteers: entry.volunteers });
+            }
+
+            return demand;
+        } catch (error) {
+            console.warn('Invalid shift demand seen:', error);
+            return [];
+        }
+    }
 
     constructor(
         shiftsSlice: ShiftsSlice,
@@ -396,6 +437,7 @@ export class ShiftIndex {
                 name: rawShift.name,
                 description: rawShift.description,
                 colour: rawShift.colour,
+                demand: rawShift.demand ?? [],
                 excitement: rawShift.excitement,
                 activityId: rawShift.activityId,
                 locationId,

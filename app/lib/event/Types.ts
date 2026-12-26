@@ -147,6 +147,13 @@ export interface EventVolunteer {
 // -------------------------------------------------------------------------------------------------
 
 /**
+ * Parsed shift volunteering demand window in epoch milliseconds.
+ */
+export interface EventShiftDemand extends TimeInterval {
+    readonly volunteers: number;
+}
+
+/**
  * Shift definition for a team during an event, with resolved location and area references.
  */
 export interface EventShift {
@@ -159,6 +166,7 @@ export interface EventShift {
     readonly name: string;
     readonly description?: string;
     readonly colour?: string;
+    readonly demand: readonly EventShiftDemand[];
     readonly excitement: number;
     readonly activityId?: number;
     readonly locationId?: number;

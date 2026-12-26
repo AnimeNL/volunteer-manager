@@ -217,6 +217,9 @@ export async function updateShiftDemand(
                 .and(tShifts.shiftDeleted.isNull()))
             .executeUpdate();
 
+        if (affectedRows)
+            invalidateCache('event.shifts', { eventId: event.id, shiftId });
+
         LogBuilder.for('UpdateShiftDemand')
             .withCondition(!!affectedRows)
             .withInitiatorUser(props.user)
